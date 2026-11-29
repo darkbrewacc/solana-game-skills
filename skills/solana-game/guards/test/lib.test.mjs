@@ -83,6 +83,25 @@ describe('keypairs', () => {
     assert.ok(!textIsKeypairFile(JSON.stringify([...randomBytes(64)])));
     assert.deepEqual(findSecrets(kp.pem), ['a PEM private key']);
   });
+  test('found in other developer encodings too, still only when the public half checks out', () => {
+    const kp = newKeypair();
+    const hexBytes = [...kp.bytes].map((b) => b.toString(16).padStart(2, '0'));
+    const forms = [
+      [...kp.bytes].join(' '),
+      `[${[...kp.bytes].join(' ')}]`,
+      hexBytes.map((h) => `0x${h}`).join(', '),
+      hexBytes.join(':'),
+      kp.bytes.toString('base64').replace(/=+$/, ''),
+      kp.bytes.toString('base64url'),
+      hexBytes.map((h) => `\\x${h}`).join(''),
+    ];
+    for (const text of forms) assert.deepEqual(findSecrets(`let k = ${text};`), ['a Solana private key'], text.slice(0, 40));
+    const rnd = randomBytes(64);
+    const rhex = [...rnd].map((b) => b.toString(16).padStart(2, '0'));
+    for (const text of [[...rnd].join(' '), rhex.map((h) => `0x${h}`).join(', '), rnd.toString('base64url'), rhex.map((h) => `\\x${h}`).join('')]) {
+      assert.deepEqual(findSecrets(`data ${text} end`), [], text.slice(0, 40));
+    }
+  });
 });
 
 describe('clusters', () => {

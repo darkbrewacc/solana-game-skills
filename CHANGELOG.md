@@ -48,6 +48,55 @@ devnet link. Nothing here has been released yet.
 - **Doctor fixes (2026-11-30):** it never runs the Anchor CLI while the Solana tools are missing
   (Anchor's version manager would then download a Solana installer by itself), and it prints exact
   commands to install the pinned Surfpool into ~/.local/bin without an admin password.
+- **Guard hardening, second pass (2026-11-30).** Each line is a change to code that runs as a hook:
+  - The analyzer follows the shell commands inside script files Claude runs (and files preloaded with
+    `--import`, `-r` or `--loader`), symlinked or renamed Solana CLIs, unknown wrappers that run a
+    chain tool, shell or interpreter, and awk's `system()`; the game's own `scripts/` and the
+    package's scripts stay trusted.
+  - PowerShell commands are normalised before checking: backtick escapes, `&` and `.` call operators,
+    `iex`, `cmd /c`, `Start-Process` and `-EncodedCommand`; unresolvable indirection that looks
+    sensitive is denied.
+  - MCP inputs are walked in full: nested command fields, path arrays, `file://` URLs and
+    `ReadMcpResourceTool` (now in key-guard's matcher); `description` and `title` are skipped only on
+    the shell tools.
+  - key-guard: `solana-keygen new|grind` with a screen outfile (`-`, `/dev/stdout` ...) is denied;
+    helper scripts that read key files are denied; keypairs are found in more encodings (space-separated
+    numbers, hex with separators, unpadded base64 and base64url, `\xNN` byte strings), each still
+    verified by its public key.
+  - mainnet-guard: comments and refusal lines no longer count in script files; more send APIs
+    (`sendAll`, `sendEncodedTransaction`, `rpcAndKeys`, `program.rpc.x()`, `send_legacy_transaction`);
+    Solana MCP tools need a top-level devnet or local signal for many more write verbs, and a
+    `network` key buried in free-form args no longer counts.
+  - rpc-key-guard: bare API keys in public variables, key constants or public env variables inside
+    client URLs, and `sed -i`/`perl -pi` edits of client files are denied; Solana addresses are not
+    mistaken for keys.
+  - commit-guard: bundled short flags (`-fA`), files written and committed in the same command,
+    `--git-dir`/`--work-tree`/`GIT_DIR`/`GIT_WORK_TREE`/`GIT_INDEX_FILE` inside a game, and every commit
+    a push would send (not just HEAD against its upstream).
+  - faucet-guard: the package's and the game's own scripts are trusted; elsewhere a script counts as
+    faucet use only outside comments and refusal lines; awk counts only when it runs commands.
+  - guard-integrity: protects the game's `.claude/skills|commands|agents/`, `scripts/check.mjs`,
+    `scripts/scan.mjs` and `scripts/lib/game.mjs`; blocks user settings that set `disableAllHooks` or
+    turn the plugin off, and `claude plugin disable|uninstall solana-games`; accepts `./.githooks/`;
+    lets prettier run over a game whose `.prettierignore` leaves the safety files out.
+  - test-tamper-guard: flipped assertions, early returns, `|| true`, `cfg_attr(..., ignore)`,
+    `should_panic`, config edits that exclude security tests, and `--skip`/`--exclude` filters that
+    match real security test names or paths.
+  - The no-Node fallback in `run.sh` keeps `description`/`title` except on shell tools and knows the
+    new guard files and key shapes; its parity test grew.
+  - session-status warns when a session was opened in a game subfolder (the game's hooks don't load).
+  - Game settings set `disableAllHooks: false` and `disableSkillShellExecution: true`.
+  - The watched hash skips symbolic links everywhere; `lock.json` gains `startHash`, which done-guard
+    now uses (the old `kernelHash` comparison could never match); `guardsHash` covers the new
+    protected files.
+- **Scripts and docs (2026-11-30):** new-game refuses existing git repositories and incomplete
+  templates, never commits files already in the folder, keeps agent skill folders out of git, fills
+  the name into every top-level doc, copies the doctor into each game (`npm run doctor`) and labels its
+  first checkpoint "new game from the starter". The doctor no longer needs `parseArgs`, judges the host
+  Rust in the Rust check, explains Linux ARM64 and the Windows guard shell, and detects the avm trap.
+  `npm run fund:devnet -- --to <address>` funds a host's browser wallet. The error catalogue points at
+  `npm run doctor` and explains `DeclaredProgramIdMismatch`. check-link and the evals lint work through
+  symlinks. House rule 2 now says the game's own scripts make keys.
 - **Versions:** stack `2026.11` in `skills/solana-game/stack.json` (checked 2026-11-29), with the
   14-day rule, the avoid list, known-compromised versions and known toolchain traps. `docs/versions.md`
   is generated from it.

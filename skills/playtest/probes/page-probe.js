@@ -199,7 +199,7 @@
   safely('footer', () => {
     checks.seedPhraseFooter = /never[^.]{0,60}seed phrase/i.test(bodyText);
     if (!checks.seedPhraseFooter) {
-      warnings.push('The footer line "We never DM you or ask for your seed phrase." was not found on this screen.');
+      warnings.push('The footer line "We will never ask for your seed phrase." was not found on this screen.');
     }
   });
 

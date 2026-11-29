@@ -14,6 +14,7 @@ import {
   checkSurfpool,
   hasFlag,
   parseAnchorToml,
+  parseFlags,
   parseAnchorVersion,
   parseCargoBuildSbfVersion,
   parseGitVersion,
@@ -296,11 +297,54 @@ describe('doctor: full checks and traps', () => {
     assert.equal(trap(report, 'sbf-sbpf-rename').status, 'info', 'cannot check target names without cargo-build-sbf');
   });
 
-  it('detects a host Rust that cannot read edition2024', () => {
+  it('leaves an old default Rust alone when rustup has the pinned channel (rust-toolchain.toml picks it)', () => {
     const sys = pinnedMachine({ commands: { 'rustc --version': 'rustc 1.79.0 (129f3b996 2024-06-10)\n', 'cargo --version': 'cargo 1.79.0 (ffa9cf99a 2024-06-03)\n' } });
     const report = runDoctor({ full: true, sys, stack: testStack() });
-    assert.equal(trap(report, 'stable-rust-1-79').status, 'fail');
-    assert.match(trap(report, 'stable-rust-1-79').evidence, /Your Rust is 1\.79\.0/);
+    assert.notEqual(trap(report, 'stable-rust-1-79').status, 'fail');
+    assert.notEqual(byId(report, 'rust').status, 'fail');
+  });
+
+  it('fails a system Rust without rustup that is older than the pinned channel', () => {
+    const sys = pinnedMachine({
+      commands: { 'rustc --version': 'rustc 1.80.1 (3f5fd8dd4 2024-08-06)\n', 'cargo --version': 'cargo 1.80.1 (376290515 2024-07-16)\n' },
+      which: { rustup: null },
+    });
+    const report = runDoctor({ full: true, sys, stack: testStack() });
+    const rust = byId(report, 'rust');
+    assert.equal(rust.status, 'fail');
+    assert.match(rust.fix.steps[0], /rustup/);
+    assert.notEqual(trap(report, 'stable-rust-1-79').status, 'fail', 'installing Solana cannot fix the host Rust');
+  });
+
+  it('flags avm without the Solana CLI on PATH (avm would install Solana by itself)', () => {
+    const commands = pinnedMachineCommands(HOME);
+    delete commands['solana --version'];
+    const sys = fakeSystem({ home: HOME, commands, which: { ...pinnedMachineWhich(HOME), solana: null } });
+    const report = runDoctor({ full: true, sys, stack: testStack({ traps: [{ id: 'avm-auto-solana', detect: 'x', fix: 'y' }] }) });
+    assert.equal(trap(report, 'avm-auto-solana').status, 'fail');
+    const ok = runDoctor({ full: true, sys: pinnedMachine(), stack: testStack({ traps: [{ id: 'avm-auto-solana', detect: 'x', fix: 'y' }] }) });
+    assert.equal(trap(ok, 'avm-auto-solana').status, 'ok');
+  });
+
+  it('says plainly that the pinned tools have no Linux ARM64 builds', () => {
+    const sys = fakeSystem({ home: HOME, platform: 'linux', arch: 'arm64', commands: { 'git --version': OUT.git }, which: { git: '/usr/bin/git' } });
+    const report = runDoctor({ full: true, sys, stack: testStack() });
+    for (const id of ['surfpool', 'solana', 'anchor']) {
+      const c = byId(report, id);
+      assert.ok(c && c.fix, id);
+      assert.match(c.fix.steps.join(' '), /no ready-made Linux ARM64 build/, id);
+      assert.deepEqual(c.fix.commands, [], id);
+    }
+  });
+
+  it('parses flags without node:util parseArgs, and its files avoid syntax old Node cannot parse', () => {
+    assert.deepEqual(parseFlags(['--full', '--json']), { full: true, json: true, help: false });
+    assert.throws(() => parseFlags(['--nope']), /Unknown option/);
+    const dir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+    for (const f of ['doctor.mjs', 'lib/folders.mjs', 'lib/stack.mjs', 'lib/system.mjs']) {
+      const text = fs.readFileSync(path.join(dir, f), 'utf8').replace(/\/\/.*$/gm, '');
+      assert.doesNotMatch(text, /parseArgs|\?\.[\w([]|\?\?|\.at\(|replaceAll/, f);
+    }
   });
 
   it("checks the game's Anchor.toml and uses the game's own stack file", () => {
@@ -369,6 +413,13 @@ describe('doctor: full checks and traps', () => {
     const report = runDoctor({ full: true, sys, stack: testStack() });
     assert.match(byId(report, 'solana').fix.source, /wsl/);
     assert.equal(byId(report, 'platform-tools').status, 'skip');
+  });
+
+  it('on Windows, fails the guard shell check without sh and passes it with Git Bash', () => {
+    const base = { platform: 'win32', arch: 'x64', home: 'C:\\Users\\player', cwd: 'C:\\Users\\player\\work', commands: { 'git --version': OUT.gitWindows } };
+    assert.equal(byId(runDoctor({ sys: fakeSystem(base), stack: testStack() }), 'guards-shell').status, 'fail');
+    assert.equal(byId(runDoctor({ sys: fakeSystem({ ...base, which: { sh: 'C:\\Program Files\\Git\\usr\\bin\\sh.exe' } }), stack: testStack() }), 'guards-shell').status, 'ok');
+    assert.equal(byId(runDoctor({ sys: pinnedMachine(), stack: testStack() }), 'guards-shell'), undefined);
   });
 
   it('reports a broken stack file as one failed check instead of crashing', () => {

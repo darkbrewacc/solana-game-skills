@@ -163,6 +163,13 @@ const ARRAY_64 = /\[\s*((?:\d{1,3}\s*,\s*){63}\d{1,3})\s*,?\s*\]/g;
 const BASE58_RUN = /(?<![1-9A-HJ-NP-Za-km-z])[1-9A-HJ-NP-Za-km-z]{85,90}(?![1-9A-HJ-NP-Za-km-z])/g;
 const HEX_128 = /(?<![0-9a-fA-F])[0-9a-fA-F]{128}(?![0-9a-fA-F])/g;
 const BASE64_64 = /(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{86}==(?![A-Za-z0-9+/=])/g;
+// More developer encodings of the same 64 bytes (each still checked with the public-key test):
+// 64 decimals separated by whitespace only, 64 hex bytes with 0x and/or separators, unpadded
+// base64 and base64url, and Rust or Python byte strings (\xNN).
+const ARRAY_WS = /(?<![\d,.])(?:\d{1,3}[ \t\r\n]+){63}\d{1,3}(?![\d,.])/g;
+const HEX_SEP = /(?<![0-9a-fA-Fx])(?:(?:0x)?[0-9a-fA-F]{2}[\s,:;-]{0,3}){63}(?:0x)?[0-9a-fA-F]{2}(?![0-9a-fA-F])/g;
+const BASE64_ANY = /(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{86}(?:==)?(?![A-Za-z0-9+/_=-])/g;
+const BYTE_STRING = /(?:\\x[0-9a-fA-F]{2}){64}/g;
 
 function verifiedArrays(text) {
   let n = 0;
@@ -184,6 +191,22 @@ function verifiedEncoded(text) {
   }
   for (const m of text.matchAll(BASE64_64)) {
     const b = Buffer.from(m[0], 'base64');
+    if (b.length === 64 && isVerifiedKeypair(b)) n++;
+  }
+  for (const m of text.matchAll(ARRAY_WS)) {
+    const nums = m[0].trim().split(/\s+/).map(Number);
+    if (nums.length === 64 && nums.every((x) => x <= 255) && isVerifiedKeypair(Buffer.from(nums))) n++;
+  }
+  for (const m of text.matchAll(HEX_SEP)) {
+    const hex = m[0].replace(/0x/g, '').replace(/[^0-9a-fA-F]/g, '');
+    if (hex.length === 128 && isVerifiedKeypair(Buffer.from(hex, 'hex'))) n++;
+  }
+  for (const m of text.matchAll(BASE64_ANY)) {
+    const b = Buffer.from(m[0].replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+    if (b.length === 64 && isVerifiedKeypair(b)) n++;
+  }
+  for (const m of text.matchAll(BYTE_STRING)) {
+    const b = Buffer.from(m[0].replace(/\\x/g, ''), 'hex');
     if (b.length === 64 && isVerifiedKeypair(b)) n++;
   }
   return n;

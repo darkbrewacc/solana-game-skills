@@ -12,7 +12,8 @@
         "version": "1.8.0",
         "reason": "Released 2026-11-25. It is the version installed and checked on the maintainer machine for this first stack. Replace it with the newest release that is at least 14 days old when the next stack is cut."
       }
-    ]
+    ],
+    "firstGreenCi": "2026-11-29: the package CI (lint, plugin validation, tests on macOS and Ubuntu, and the pinned template build) passed on GitHub Actions for this stack."
   },
   "toolchain": {
     "node": {
@@ -191,7 +192,7 @@
       "name": "godot-solana-sdk SKILL.md",
       "repo": "Virus-Axel/godot-solana-sdk",
       "version": "2.0.0-rc.1",
-      "covers": "Godot 4 native builds (release candidate)"
+      "covers": "Godot 4 desktop, web and mobile exports (release candidate)"
     },
     {
       "name": "helius plugin",
@@ -319,7 +320,7 @@
     },
     {
       "id": "stable-rust-1-79",
-      "detect": "the 'stable' installer gave a toolchain that cannot parse edition2024 (Rust older than 1.85)",
+      "detect": "cargo-build-sbf's platform-tools Rust cannot parse edition2024 (older than 1.85); the 'stable' installer gave an old toolchain",
       "fix": "Install the pinned Solana release; it bundles platform-tools with a current Rust."
     },
     {
@@ -331,6 +332,11 @@
       "id": "anchor-toolchain-404",
       "detect": "anchor build tries to download a Solana installer and gets HTTP 404",
       "fix": "Remove solana_version from Anchor.toml [toolchain] and install the pinned Solana release yourself."
+    },
+    {
+      "id": "avm-auto-solana",
+      "detect": "avm is installed and the pinned Solana CLI is not on PATH, so running anchor makes avm download and run an unpinned Solana installer",
+      "fix": "Put the pinned Solana release's bin folder on PATH before any anchor command, or point ANCHOR_BIN at ~/.avm/bin/anchor-<pinned>, and always set NO_DNA=1. The game's build script does both."
     }
   ],
   "timeFacts": [

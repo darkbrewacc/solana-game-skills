@@ -18,8 +18,8 @@ dates and sources.
 - What real-money play involves in practice: Photo Finish LIVE requires players to be 21 or older to
   take part in its real-money play, uses KYC identity checks, withdrawal limits and cooldowns, and is
   blocked in many territories, a list that changes often. Its iOS app is rated 18+ and marked
-  "Contains Gambling". Source: fact-check G8 (photofinish.live player-protection page; App Store
-  listing).
+  "Contains Gambling". Source: photofinish.live player-protection page; App Store
+  listing, fact-checked 2026-11-29.
 - Regulators look at NFT card games. The UK Gambling Commission charged Sorare SAS in September 2024
   with three offences of providing facilities for gambling without an operating licence (Gambling Act
   2005, sections 33 and 36). Sorare pleaded not guilty on 4 Oct 2024 and denies that its product is
@@ -28,14 +28,14 @@ dates and sources.
   C10 (UK Gambling Commission notice, last updated 18 May 2026).
 - Store rules: Google Play bars taking anything of monetary value for a chance at an NFT of unknown
   value, and wagering or staking NFTs for prizes of real-world value, unless the app is approved under
-  its real-money gambling policy (fact-check C9). See `game-architect`'s `references/store-rules.md`.
+  its real-money gambling policy (fact-checked 2026-11-29). See `game-architect`'s `references/store-rules.md`.
 
 ## 2. Earnings promises and investments
 
 - Never promise or hint at earnings, income, yield, returns or rising prices, in the game, the store
   listing or anywhere else. As of 2026-11-29, Google Play forbids promoting or glamorizing possible
-  earnings from playing or trading (fact-check C9), and Apple bars crypto apps from paying out
-  currency for tasks such as downloading other apps or posting to social networks (fact-check C8).
+  earnings from playing or trading (fact-checked 2026-11-29), and Apple bars crypto apps from paying out
+  currency for tasks such as downloading other apps or posting to social networks (fact-checked 2026-11-29).
 - A token sold or promoted with the hope of profit can be treated as an investment in many places.
   That is one reason token launches and presales are refused.
 - Earn-currency collapses (Axie Infinity's SLP, STEPN's GST: see `rewards.md`) show how "earn" talk
@@ -55,8 +55,8 @@ dates and sources.
 - Gambling, crypto and consumer law differ from country to country. Real-money games block whole
   territories (Photo Finish LIVE, above).
 - Apple allows crypto exchange features only on an approved exchange and only where the app holds the
-  needed licences (fact-check C8). Google Play requires crypto buying, holding or exchanging to go
-  through certified services in regulated jurisdictions (fact-check C9).
+  needed licences (fact-checked 2026-11-29). Google Play requires crypto buying, holding or exchanging to go
+  through certified services in regulated jurisdictions (fact-checked 2026-11-29).
 - When money is involved, blocking regions and checking ages are part of the design, not an
   afterthought.
 

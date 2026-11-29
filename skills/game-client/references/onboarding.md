@@ -38,6 +38,8 @@ How it works with static hosting and no server:
    shared the game."
 3. The host opens it in their own browser. The game checks the network is devnet, then asks "Send
    <amount> test SOL to <short address>?", and the host approves with their devnet wallet or burner.
+   First the host funds their own browser wallet: open the game, copy its public address, then run
+   `npm run fund:devnet -- --to <that address>` (or paste it into the web faucet in their own browser).
 4. The friend's screen sees the balance arrive: "You're funded. Create or join a match."
 
 Rules:

@@ -5,8 +5,8 @@ Read this before designing any currency, reward, shop, drop table or payout.
 In v0.1 nothing in this file that moves real value can be built: tokens, SOL prizes, paid entry, paid
 random items and NFT perks are fenced (house rule 7). Use these rules to design ideas safely now;
 they are also what the economy module will enforce when it ships. Lessons use the corrected wording
-from the package's fact-check of 2026-11-29 and keep their dates and public sources; ids such as C1
-name the fact-check entry, and `docs/famous-games.md` in the package repo has the longer stories.
+from the package's fact-check of 2026-11-29 and keep their dates and public sources, and
+`docs/famous-games.md` in the package repo has the longer stories.
 
 ## Words
 
@@ -42,14 +42,14 @@ Rules for the worksheet:
 
 ## 2. Faucets and sinks
 
-**Axie Infinity's SLP (fact-check C1).** SLP peaked near $0.40 in July 2021 (CoinGecko's all-time high
+**Axie Infinity's SLP (fact-checked 2026-11-29).** SLP peaked near $0.40 in July 2021 (CoinGecko's all-time high
 is $0.3997) and was about $0.01 by January 2022. It kept falling, to about $0.004 by May 2022.
 Breeding was the only in-game activity that burned SLP, and Sky Mavis said about 4x more was minted
 than burned.
 Sources: Reason (1 Feb 2022), Decrypt (5 Feb 2022), PocketGamer.biz (16 May 2022), CoinGecko.
 Shapes: more than one sink, sinks players want, and mint-versus-burn measured every day.
 
-**STEPN's GST (fact-check G4).** GST on Solana peaked at about $8.51 on 28 Apr 2022 (CoinGecko;
+**STEPN's GST (fact-checked 2026-11-29).** GST on Solana peaked at about $8.51 on 28 Apr 2022 (CoinGecko;
 CryptoSlate cites $9.36) and traded around $0.13-0.19 by late June 2022, a fall of about 98% in
 roughly two months. STEPN is still operating in 2026, and its GMT move-to-earn rewards were halved on
 1 Jan 2026.
@@ -98,7 +98,7 @@ free events with cosmetic prizes. Weak sinks: a flat tax, or a sink only the ric
   versions aren't skipped (`stack.json`, `transactions.read`).
 - From our own projects: double payouts were stopped with idempotency keys plus a chain scan asking
   "is there already an exact treasury-to-wallet transfer?"
-- Aurory (fact-check G2): on 17 Dec 2023 a race condition in its off-chain marketplace buy endpoint
+- Aurory (fact-checked 2026-11-29): on 17 Dec 2023 a race condition in its off-chain marketplace buy endpoint
   let an attacker inflate their balance and withdraw about 600,000 AURY (about $830K) to Arbitrum
   (Decrypt and Cointelegraph, 17 Dec 2023). Lock and de-duplicate balance updates too, not only
   payouts.
@@ -113,7 +113,7 @@ free events with cosmetic prizes. Weak sinks: a flat tax, or a sink only the ric
 
 ## 7. Sybils and farming
 
-**Hamster Kombat (fact-check C5).** Hamster Kombat said it banned about 2.3 million accounts as cheaters
+**Hamster Kombat (fact-checked 2026-11-29).** Hamster Kombat said it banned about 2.3 million accounts as cheaters
 before its 26 Sep 2024 HMSTR airdrop. About 131M players qualified. Decrypt reported accounts linked to
 one Binance address and mass fake invites.
 Source: Decrypt (24 Sep 2024). Shapes: every reward that can be claimed will be farmed.
@@ -137,14 +137,14 @@ Source: Decrypt (24 Sep 2024). Shapes: every reward that can be claimed will be 
 - Split the request from the result: a random outcome is never created and revealed in the same
   transaction.
 
-**Meebits (fact-check C11).** In early May 2021 an attacker used a contract that minted a Meebit and
+**Meebits (fact-checked 2026-11-29).** In early May 2021 an attacker used a contract that minted a Meebit and
 reverted unless the pseudo-random token ID was one already known to be rare (the traits of every ID
 were public in advance). After hundreds of failed tries he got Meebit #16647, a rare Visitor, which
 sold for 200 ETH.
 Sources: Cointelegraph (8 May 2021), OpenZeppelin forum (12 May 2021).
 
 - Paid random items are fenced in v0.1. Google Play also bars taking anything of monetary value for a
-  chance at an NFT of unknown value unless the app is approved for real-money gambling (fact-check C9).
+  chance at an NFT of unknown value unless the app is approved for real-money gambling (fact-checked 2026-11-29).
 - "Provably fair" needs a page where players can check each result themselves. Without one, don't say
   it.
 

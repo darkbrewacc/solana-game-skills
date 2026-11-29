@@ -183,7 +183,8 @@ jobs:
         id: game
         run: |
           node skills/solana-game/scripts/new-game.mjs --name "CI Duel" --idea "A smoke test of the starter game." \
-            --dir "$RUNNER_TEMP/ci-duel" --no-install --json > "$RUNNER_TEMP/new-game.json"
+            --dir "$RUNNER_TEMP/ci-duel" --no-install --json > "$RUNNER_TEMP/new-game.json" \
+            || { cat "$RUNNER_TEMP/new-game.json"; exit 1; }
           cat "$RUNNER_TEMP/new-game.json"
           echo "dir=$(jq -r .path "$RUNNER_TEMP/new-game.json")" >> "$GITHUB_OUTPUT"
 

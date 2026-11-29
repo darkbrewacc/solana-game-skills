@@ -24,7 +24,7 @@ Solana Foundation, Anza or Anthropic).
 - **Rules that need new logic:** the rulebook (the program) lives in `programs/turn_duel/src/`, and
   the same rules for practice mode live in `src/rules/`. Change both, then update
   `tests/vectors/rules.json` so the two keep agreeing. Rebuild with `npm run build:program` (it needs
-  the Rust, Solana and Anchor tools; `/solana-games:doctor full` sets them up after asking).
+  the Rust, Solana and Anchor tools; `npm run doctor -- --full` lists the exact install commands; in Claude Code, `/solana-games:doctor full` offers to run them after asking).
 - **Look and feel:** `src/game/` (the board, drawn in code) and `src/ui/` and `src/styles.css`.
 
 After any change, run `npm run check`. Before sharing, run `npm run check -- --full`.

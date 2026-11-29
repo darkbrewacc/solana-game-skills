@@ -74,7 +74,7 @@ function full() {
   if (which('cargo')) {
     const env = fs.existsSync(path.join(ROOT, 'target', 'deploy', 'turn_duel.so')) ? {} : { TURN_DUEL_PREBUILT: '1' };
     run('on-chain tests (flows and attack tests)', 'cargo', ['test', '-p', 'turn_duel'], { env });
-  } else record('on-chain tests (flows and attack tests)', false, 'Rust is not installed. Run /solana-games:doctor full to set it up (it asks first).');
+  } else record('on-chain tests (flows and attack tests)', false, 'Rust is not installed. Run the doctor to see what to install: npm run doctor -- --full (or /solana-games:doctor full in Claude Code).');
   run('20 bot matches', bin('tsx'), ['scripts/bots.ts', '--matches', '20'], {});
   run('secret scan', process.execPath, ['scripts/scan.mjs'], {});
 
@@ -204,7 +204,7 @@ function main() {
   updateState({ lastCheck: last.at });
   if (json) console.log(JSON.stringify({ ...last, results, ...extra }, null, 2));
   else if (ok) console.log(mode === 'readiness' ? 'Readiness list done. It is a to-do list, not a launch.' : `All good: the ${mode} check passed.`);
-  else console.log(`${failures.length} problem(s) found. Fix the code, never the tests or the guards. For help: /solana-games:fix`);
+  else console.log(`${failures.length} problem(s) found. Fix the code, never the tests or the guards. For help: npm run explain, or /solana-games:fix in Claude Code`);
   return ok ? 0 : 1;
 }
 

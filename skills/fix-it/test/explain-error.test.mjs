@@ -400,3 +400,13 @@ test('steps that install, sign in or spend ask first', () => {
     }
   }
 });
+
+test('every npm run command a step names exists in the starter game', () => {
+  const pkg = JSON.parse(readFileSync(join(SKILL, '..', 'solana-game', 'templates', 'turn-duel', 'package.json'), 'utf8'));
+  const scripts = new Set(Object.keys(pkg.scripts || {}));
+  for (const e of entries) {
+    for (const step of e.steps) {
+      for (const m of step.matchAll(/npm run ([\w:-]+)/g)) assert.ok(scripts.has(m[1]), `${e.id}: npm run ${m[1]} is not a starter game script`);
+    }
+  }
+});

@@ -1,0 +1,3 @@
+Program 9SoYmbzpSht2Rv4AM93kQD2KjvuYHL1wNHPKkUy2wNdt invoke [1]
+Program log: AnchorError occurred. Error Code: DeclaredProgramIdMismatch. Error Number: 4100. Error Message: The declared program id does not match the actual program id.
+Program 9SoYmbzpSht2Rv4AM93kQD2KjvuYHL1wNHPKkUy2wNdt consumed 2341 of 200000 compute units

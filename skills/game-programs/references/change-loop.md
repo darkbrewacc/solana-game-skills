@@ -99,8 +99,8 @@ npm run chain:stop
 npm run chain
 ```
 
-The chain loads the newest program file at the game's fixed address when it starts (a rebuilt
-`target/deploy/turn_duel.so` beats `prebuilt/turn_duel.so`), sets up the config account from
+The chain loads the newest program file when it starts (a rebuilt `target/deploy/turn_duel.so` beats
+`prebuilt/turn_duel.so`), at the address that build declares (its IDL address), sets up the config account from
 `game.config.json`, and writes `public/chain.local.json`. Every start is a fresh world with fake money:
 old local matches are gone, and test wallets fund themselves again. No deploy key is involved. To see
 what's running: `node scripts/local-stack.mjs status`.

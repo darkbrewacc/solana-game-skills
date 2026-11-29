@@ -5,8 +5,10 @@
 // -exec, xargs and common wrappers, and returns one flat list of the commands
 // that would run. Anything it cannot work out is marked with UNKNOWN.
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { lstatSync, realpathSync } from 'node:fs';
 import { parse, lexDoubleQuoted, lex, staticWordText } from './shell.mjs';
-import { resolveFrom, safeReadText, readJsonFile, isFile, homeDir } from './fsutil.mjs';
+import { resolveFrom, safeReadText, readJsonFile, isFile, homeDir, findGameRoot, isInside } from './fsutil.mjs';
 import { findAnchorConfig, anchorProviderUrl } from './cluster.mjs';
 
 export const UNKNOWN = '\u0001';
@@ -445,10 +447,29 @@ export function isOutputRedirect(r) {
 
 // ---- simple commands --------------------------------------------------------
 
+// A renamed or symlinked CLI (for example ~/bin/sol -> solana) is still that CLI: resolve a
+// symbolic link found at the path or on PATH, and use the target's name when it is a chain tool.
+const LINK_TARGETS = new Set(['solana', 'solana-keygen', 'spl-token', 'anchor', 'sugar', 'metaboss', 'mplx', 'surfpool', 'solana-test-validator', 'cargo-build-sbf', 'node', 'python3', 'python', 'bash', 'sh', 'zsh']);
+function linkedName(a0, env, cwd) {
+  if (typeof a0 !== 'string' || !a0 || hasUnknown(a0)) return null;
+  const candidates = a0.includes('/') ? [resolveFrom(cwd, a0)] : String((env && env.PATH) || process.env.PATH || '').split(path.delimiter).filter(Boolean).slice(0, 40).map((d) => path.join(d, a0));
+  for (const c of candidates) {
+    try {
+      if (!lstatSync(c).isSymbolicLink()) { if (a0.includes('/')) return null; continue; }
+      const target = cmdName(realpathSync(c));
+      return LINK_TARGETS.has(target) ? target : null;
+    } catch { /* not here */ }
+  }
+  return null;
+}
+
 function baseRecord(argv, ctx, meta, pipe, redirects, env) {
+  const plain = argv.length ? cmdName(argv[0]) : '';
+  const linked = plain && !LINK_TARGETS.has(plain) ? linkedName(argv[0], { ...(ctx.env || {}), ...(env || {}) }, ctx.cwd) : null;
   return {
     argv,
-    name: argv.length ? cmdName(argv[0]) : '',
+    name: linked || plain,
+    linkedFrom: linked ? plain : undefined,
     env,
     cwd: ctx.cwd,
     cwdUnknown: !!ctx.cwdUnknown,
@@ -1019,8 +1040,34 @@ function followExtraWrapper(rec, ctx, st, meta) {
   if ((rec.name === 'at' || rec.name === 'batch') && rec.stdinText) runScript(rec.stdinText, c, st, child(meta, `${rec.name} (stdin)`));
 }
 
+// Commands that never run their arguments as a command (so "grep solana notes.txt" is not
+// treated as running solana). Anything else that names a chain tool, shell or interpreter in its
+// arguments is followed as if it ran it: a wrapper the analyzer has no rule for.
+const NON_RUNNERS = new Set(['echo', 'printf', 'grep', 'egrep', 'fgrep', 'rg', 'ag', 'ack', 'cat', 'bat', 'less', 'more', 'head', 'tail', 'ls', 'man', 'info', 'which', 'whereis', 'type', 'command', 'hash', 'help', 'whatis', 'apropos', 'file', 'stat', 'wc', 'sort', 'uniq', 'cut', 'tr', 'diff', 'cmp', 'comm', 'test', '[', '[[', 'true', 'false', 'basename', 'dirname', 'realpath', 'readlink', 'mkdir', 'touch', 'chmod', 'ls', 'tree', 'du', 'df', 'open', 'code', 'jq', 'yq', 'sed', 'tee', 'brew', 'apt', 'apt-get', 'pip', 'pip3', 'cargo', 'rustup', 'avm', 'pkill', 'kill', 'killall', 'pgrep', 'ps', 'lsof', 'history', 'alias', 'unalias', 'export', 'set', 'unset', 'read', 'cd', 'pushd', 'popd', 'claude', 'gh', 'docker', 'ssh', 'mv', 'cp', 'rm', 'ln', 'tar', 'zip', 'unzip', 'gzip', 'curl', 'wget', 'git', 'find', 'xargs', 'env', 'sudo', 'nohup', 'time', 'timeout', 'watch', 'script', 'exec']);
+const RUN_TARGETS = new Set(['solana', 'solana-keygen', 'spl-token', 'anchor', 'sugar', 'metaboss', 'mplx', 'surfpool', 'solana-test-validator', ...SHELLS, 'node', 'tsx', 'deno', 'bun', 'python', 'python3', 'ruby', 'perl', 'npx', 'npm', 'pnpm', 'yarn']);
+function followUnknownRunner(rec, ctx, st, meta) {
+  if (!rec.name || NON_RUNNERS.has(rec.name) || rec.name.startsWith('-')) return;
+  const args = rec.argv.slice(1);
+  const k = args.findIndex((a) => typeof a === 'string' && !a.startsWith('-') && RUN_TARGETS.has(cmdName(a)));
+  if (k >= 0) runScript(args.slice(k).map(shellQuote).join(' '), processCtx(ctx, { env: rec.env, cwd: rec.cwd }), st, child(meta, `${rec.name} (runs its arguments)`));
+}
+
+// awk prints, except system("...") and "cmd" | getline / print | "cmd", which run commands.
+const AWK_NAMES = new Set(['awk', 'gawk', 'mawk', 'nawk']);
+function followAwk(rec, ctx, st, meta) {
+  const prog = rec.argv.slice(1).filter((a) => typeof a === 'string' && !a.startsWith('-')).join('\n');
+  const c = processCtx(ctx, { env: rec.env, cwd: rec.cwd });
+  const cmds = [];
+  for (const m of prog.matchAll(/system\s*\(\s*"((?:[^"\\]|\\.)*)"/g)) cmds.push(m[1]);
+  for (const m of prog.matchAll(/"((?:[^"\\]|\\.)*)"\s*\|\s*getline/g)) cmds.push(m[1]);
+  for (const m of prog.matchAll(/print[^;|]*\|\s*"((?:[^"\\]|\\.)*)"/g)) cmds.push(m[1]);
+  for (const cmd of cmds) runScript(cmd.replace(/\\(.)/g, '$1'), c, st, child(meta, `${rec.name} system()`));
+  if (/system\s*\(\s*[^"\s)]|\|\s*getline/.test(prog) && !cmds.length) rec.unknownScript = true;
+}
+
 function follow(rec, ctx, st, meta) {
   const name = rec.name;
+  if (AWK_NAMES.has(name)) followAwk(rec, ctx, st, meta);
   if (SHELLS.has(name)) return followShell(rec, ctx, st, meta);
   if (rec.argv[0] && rec.argv[0].includes('/') && !hasUnknown(rec.argv[0]) && !INTERPRETERS[name] && followDirectScript(rec, ctx, st, meta)) return null;
   if (name === 'eval') { runScript(rec.argv.slice(1).join(' '), ctx, st, child(meta, 'eval')); return null; }
@@ -1059,6 +1106,7 @@ function follow(rec, ctx, st, meta) {
     for (const m of text.matchAll(/do shell script\s+"((?:[^"\\]|\\.)*)"/g)) runScript(m[1].replace(/\\(.)/g, '$1'), processCtx(ctx, { env: rec.env, cwd: rec.cwd }), st, child(meta, 'osascript'));
     return null;
   }
+  if (!EXTRA_WRAPPERS.has(name) && !AWK_NAMES.has(name)) followUnknownRunner(rec, ctx, st, meta);
   return computeOutput(rec, st);
 }
 
@@ -1335,6 +1383,10 @@ function attachInterpreter(rec, ctx, st, meta, specOverride = null) {
       if (a === '-' || STDIN_PATHS.has(a)) { file = '-'; break; }
       if (a.startsWith('-')) {
         const [opt, val] = splitOpt(a);
+        if (PRELOAD_OPTS.has(opt) && spec.lang === 'js') {
+          const v = val !== undefined ? val : args[i + 1];
+          if (typeof v === 'string' && v && !hasUnknown(v) && /^[./~]|\.[cm]?[jt]s$/.test(v)) (rec.preloadFiles = rec.preloadFiles || []).push(resolveFrom(rec.cwd, v, ctx.home));
+        }
         if (val === undefined && spec.values && spec.values.includes(opt)) i++;
         continue;
       }
@@ -1359,6 +1411,28 @@ function attachInterpreter(rec, ctx, st, meta, specOverride = null) {
     if (spec.shellish) runScript(rec.inlineCode.code, c, st, child(meta, `${rec.name} -c`));
     for (const cmd of shellCommandsInCode(rec.inlineCode.code, spec.lang)) runScript(cmd, c, st, child(meta, `${rec.name} code`));
   }
+  // A script file (or a preloaded one) that Claude may have just written: the shell commands it
+  // starts are checked like inline code. The game's own scripts/ and the package's scripts are
+  // trusted, as key-guard trusts them, so `npm run chain` and friends are not second-guessed.
+  const files = [...(rec.scriptFile ? [rec.scriptFile] : []), ...(rec.preloadFiles || [])];
+  for (const f of files) {
+    if (trustedScriptFile(f)) continue;
+    const text = st.vfs.has(f) ? st.vfs.get(f) : safeReadText(f, 512 * 1024);
+    if (!text) continue;
+    if (f !== rec.scriptFile) rec.preloadText = (rec.preloadText || '') + text;
+    const c = processCtx(ctx, { env: rec.env, cwd: rec.cwd });
+    for (const cmd of shellCommandsInCode(text, spec.lang)) runScript(cmd, c, st, child(meta, `${rec.name} ${path.basename(f)}`));
+  }
+}
+
+const PRELOAD_OPTS = new Set(['-r', '--require', '--import', '--loader', '--experimental-loader']);
+const PACKAGE_SKILLS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+export function trustedScriptFile(file) {
+  if (!file) return false;
+  const root = findGameRoot(file);
+  if (root) return isInside(file, path.join(root, 'scripts'));
+  const rel = path.relative(PACKAGE_SKILLS, file).split(path.sep);
+  return rel.length >= 3 && rel[0] !== '..' && rel[1] === 'scripts';
 }
 
 // Shell commands a program would start: exec/spawn/system/subprocess calls

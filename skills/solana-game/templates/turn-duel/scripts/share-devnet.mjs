@@ -77,7 +77,7 @@ async function main() {
 
   step(3, 'Check the tools that rebuild the program');
   const anchor = process.env.ANCHOR_BIN || which('anchor');
-  if (!anchor || !which('solana') || !which('cargo-build-sbf')) block('the Rust, Solana and Anchor tools are needed. Run /solana-games:doctor full (it asks before installing).');
+  if (!anchor || !which('solana') || !which('cargo-build-sbf')) block('the Rust, Solana and Anchor tools are needed. Run the doctor for the exact fix: npm run doctor -- --full (or /solana-games:doctor full in Claude Code).');
   else console.log('   Anchor, solana and cargo-build-sbf found.');
 
   step(4, 'Give the game its own devnet keys and program id');
@@ -125,7 +125,7 @@ async function main() {
     { cwd: ROOT, stdio: 'inherit', env: { ...process.env, NO_DNA: '1' } },
   );
   if (deploy.status !== 0) {
-    console.log('   The deploy failed. Leftover buffer SOL can be recovered later; for a plain explanation run /solana-games:fix.');
+    console.log('   The deploy failed. Leftover buffer SOL can be recovered later; for a plain explanation run npm run explain (or /solana-games:fix in Claude Code).');
     return 1;
   }
 

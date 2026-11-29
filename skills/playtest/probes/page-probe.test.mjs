@@ -72,7 +72,7 @@ function goodParts() {
     el('canvas', { attrs: { tabindex: '0', 'aria-label': 'Game board' }, rect: [328, 328] }),
     el('button', { text: 'Play the bot', rect: [160, 48] }),
     el('div', { attrs: { 'aria-live': 'polite' }, text: 'Your turn.', rect: [328, 40] }),
-    el('footer', { text: 'We never DM you or ask for your seed phrase.', rect: [360, 40] }),
+    el('footer', { text: 'We will never ask for your seed phrase.', rect: [360, 40] }),
   ];
 }
 
@@ -131,7 +131,7 @@ test('a missing banner, live log and footer are reported', () => {
   const text = result.failures.join('\n');
   assert.match(text, /No network banner/);
   assert.match(text, /No aria-live move log/);
-  assert.match(result.warnings.join('\n'), /never DM you/);
+  assert.match(result.warnings.join('\n'), /never ask for your seed phrase/);
 });
 
 test('a mainnet banner fails in v0.1', () => {

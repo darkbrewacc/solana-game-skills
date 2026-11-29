@@ -1,18 +1,23 @@
 {
   "guard": "faucet-guard",
   "cases": [
-    { "name": "denies WebFetch of the faucet", "tool": "WebFetch", "toolInput": { "url": "https://faucet.solana.com/", "prompt": "get SOL" }, "expect": "deny", "includes": "AI agents" },
-    { "name": "denies WebFetch with an uppercase host", "tool": "WebFetch", "toolInput": { "url": "https://FAUCET.SOLANA.COM/?wallet=11111111111111111111111111111111", "prompt": "x" }, "expect": "deny" },
-    { "name": "denies curl to the faucet", "bash": "curl -s -X POST https://faucet.solana.com/api/request -d 'wallet=11111111111111111111111111111111'", "expect": "deny" },
-    { "name": "denies opening the faucet in a browser", "bash": "open \"https://faucet.solana.com\"", "expect": "deny" },
-    { "name": "denies piping the faucet URL to xargs open", "bash": "echo https://faucet.solana.com | xargs open", "expect": "deny" },
-    { "name": "denies a script fetching the faucet", "bash": "node -e \"fetch('https://faucet.solana.com/api')\"", "expect": "deny" },
-    { "name": "denies a browser MCP tool navigating to the faucet", "tool": "mcp__Claude_Browser__navigate", "toolInput": { "url": "https://faucet.solana.com" }, "expect": "deny" },
-    { "name": "denies the faucet URL behind a variable", "bash": "F=https://faucet.solana.com; wget -qO- $F", "expect": "deny" },
-    { "name": "allows writing the address into notes", "bash": "echo 'If devnet SOL runs out, open faucet.solana.com in your own browser.' >> NOTES.md", "expect": "allow" },
-    { "name": "allows searching docs for the faucet", "bash": "grep -rn faucet.solana.com docs || true", "expect": "allow" },
-    { "name": "allows other web pages", "tool": "WebFetch", "toolInput": { "url": "https://solana.com/docs", "prompt": "x" }, "expect": "allow" },
-    { "name": "allows a devnet RPC airdrop (not the faucet site)", "bash": "solana airdrop 1 -ud", "expect": "allow" },
-    { "name": "no node: the faucet is still blocked", "noNode": true, "tool": "WebFetch", "toolInput": { "url": "https://faucet.solana.com" }, "expect": "deny" }
+    {"name": "denies WebFetch of the faucet", "tool": "WebFetch", "toolInput": {"url": "https://faucet.solana.com/", "prompt": "get SOL"}, "expect": "deny", "includes": "AI agents"},
+    {"name": "denies WebFetch with an uppercase host", "tool": "WebFetch", "toolInput": {"url": "https://FAUCET.SOLANA.COM/?wallet=11111111111111111111111111111111", "prompt": "x"}, "expect": "deny"},
+    {"name": "denies curl to the faucet", "bash": "curl -s -X POST https://faucet.solana.com/api/request -d 'wallet=11111111111111111111111111111111'", "expect": "deny"},
+    {"name": "denies opening the faucet in a browser", "bash": "open \"https://faucet.solana.com\"", "expect": "deny"},
+    {"name": "denies piping the faucet URL to xargs open", "bash": "echo https://faucet.solana.com | xargs open", "expect": "deny"},
+    {"name": "denies a script fetching the faucet", "bash": "node -e \"fetch('https://faucet.solana.com/api')\"", "expect": "deny"},
+    {"name": "denies a browser MCP tool navigating to the faucet", "tool": "mcp__Claude_Browser__navigate", "toolInput": {"url": "https://faucet.solana.com"}, "expect": "deny"},
+    {"name": "denies the faucet URL behind a variable", "bash": "F=https://faucet.solana.com; wget -qO- $F", "expect": "deny"},
+    {"name": "allows writing the address into notes", "bash": "echo 'If devnet SOL runs out, open faucet.solana.com in your own browser.' >> NOTES.md", "expect": "allow"},
+    {"name": "allows searching docs for the faucet", "bash": "grep -rn faucet.solana.com docs || true", "expect": "allow"},
+    {"name": "allows other web pages", "tool": "WebFetch", "toolInput": {"url": "https://solana.com/docs", "prompt": "x"}, "expect": "allow"},
+    {"name": "allows a devnet RPC airdrop (not the faucet site)", "bash": "solana airdrop 1 -ud", "expect": "allow"},
+    {"name": "no node: the faucet is still blocked", "noNode": true, "tool": "WebFetch", "toolInput": {"url": "https://faucet.solana.com"}, "expect": "deny"},
+    {"name": "allows a game script that prints the faucet for the human", "files": {"scripts/fund.mjs": "console.log('Or open https://faucet.solana.com in your own browser.');\n"}, "bash": "node scripts/fund.mjs", "expect": "allow"},
+    {"name": "denies a one-off script that fetches the faucet", "files": {"tools/get.mjs": "const r = await fetch('https://faucet.solana.com/api/request');\n"}, "bash": "node tools/get.mjs", "expect": "deny"},
+    {"name": "allows a one-off script that only refuses the faucet", "files": {"tools/check.mjs": "// never opens faucet.solana.com\nif (host === 'faucet.solana.com') throw new Error('refused');\n"}, "bash": "node tools/check.mjs", "expect": "allow"},
+    {"name": "denies awk system() calling the faucet", "bash": "awk 'BEGIN { system(\"curl -s https://faucet.solana.com/api\") }'", "expect": "deny"},
+    {"name": "allows awk that only prints the address", "bash": "awk 'BEGIN { print \"faucet.solana.com is for humans\" }'", "expect": "allow"}
   ]
 }

@@ -5,12 +5,14 @@
 //                     [--no-install] [--json]
 //
 // Where the game goes: --dir if given; otherwise this folder when it is empty (dotfiles are
-// fine); otherwise ~/Games/<slug>. It never writes into a folder that already has files, and it
-// refuses folders synced by iCloud Desktop & Documents, Dropbox, OneDrive or Google Drive.
+// fine, a .git folder is not); otherwise ~/Games/<slug>. It never writes into a folder that
+// already has files or is already a git repository, and it refuses folders synced by iCloud
+// Desktop & Documents, Dropbox, OneDrive or Google Drive.
 //
 // It copies the template, adds the project guards and the error explainer, writes
 // .solana-game/{state,lock,stack}.json, runs git init with the first checkpoint commit
-// ("first playable"), then npm ci. The only network use is npm ci.
+// ("new game from the starter"), then npm ci. The only network use is npm ci. Files that were
+// already in the folder (dotfiles) are never committed.
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -20,23 +22,29 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { expandHome, findGameRoot, findSyncedFolder, folderState, slugify, suffixSlug, syncedFolderReason } from './lib/folders.mjs';
-import { guardsHash, kernelHash } from './lib/hash.mjs';
+import { guardsHash, kernelHash, watchedHash } from './lib/hash.mjs';
 import { loadStack, SKILL_ROOT } from './lib/stack.mjs';
 
 export const PLACEHOLDER_NAME = 'Game Maker';
 export const PLACEHOLDER_EMAIL = 'game@example.invalid';
 export const IDEA_SLOT = 'One-line idea to confirm';
-export const FIRST_CHECKPOINT = 'first playable';
+export const FIRST_CHECKPOINT = 'new game from the starter';
 const MAX_NAME = 60;
 const MAX_IDEA = 280;
 
 /** Lines every game's .gitignore must have so keys and secrets never reach git. */
-export const SECRET_IGNORES = Object.freeze(['node_modules/', '.keys/', '.env', '.env.*', '!.env.example']);
+export const SECRET_IGNORES = Object.freeze(['node_modules/', '.keys/', '.env', '.env.*', '!.env.example', '.envrc', '.npmrc', '.claude/settings.local.json']);
+
+/** Files every game root must have (docs/architecture.md section 4). */
+export const REQUIRED_FILES = Object.freeze(['GAME.md', 'AUTHORITY.md', 'ASSETS.md', 'AGENTS.md', 'CLAUDE.md', 'game.config.json', '.githooks/pre-commit']);
+
+/** Agent skill folders an `npx skills add` may have put in the folder: kept out of the game's git. */
+const AGENT_FOLDERS = Object.freeze(['.agents/', '.claude/skills/', '.claude/commands/', '.claude/agents/', '.cursor/', '.codex/']);
 
 /** A refusal or a mistake the person can fix. Printed without a stack trace. */
 export class UserError extends Error {}
 
-const SKIP_NAMES = new Set(['node_modules', 'target', '.keys', 'dist', '.git', '.solana-game', 'test-ledger', '.anchor', '.surfpool', '.DS_Store']);
+const SKIP_NAMES = new Set(['node_modules', 'target', '.keys', 'dist', '.git', '.solana-game', 'test-ledger', '.anchor', '.surfpool', '.DS_Store', '.taste-skill', '.vscode', '.idea', '.cache', '.vite', '.turbo']);
 
 /** Template entries that never go into a game: build output, keys, local chain state, secrets. */
 export function skipEntry(name) {
@@ -154,11 +162,12 @@ export function chooseTarget({ dir, cwd, home, slug, platform = process.platform
     const state = folderState(target);
     if (state.isFile) throw new UserError(`${target} is a file, not a folder.`);
     if (!state.dotOnly) throw new UserError(`${target} already has files in it, and I never write over a folder that has files. Pick an empty or new folder.`);
+    if (state.entries.includes('.git')) throw new UserError(`${target} is already a git repository, and a game needs its own fresh one (new-game sets its own git hooks and first commit). Pick an empty or new folder.`);
     refuseIfSpecial(target);
     return { target, slug, reason: 'dir', notes };
   }
   const here = folderState(cwd);
-  if (here.exists && here.dotOnly && !isInside(cwd, skillRoot) && !findGameRoot(cwd)) {
+  if (here.exists && here.dotOnly && !here.entries.includes('.git') && !isInside(cwd, skillRoot) && !findGameRoot(cwd)) {
     const hit = findSyncedFolder(cwd, syncOpts);
     if (!hit) return { target: path.resolve(cwd), slug, reason: 'cwd', notes };
     notes.push(`This folder is empty, but ${syncedFolderReason(hit)} So the game goes in ~/Games instead.`);
@@ -171,12 +180,34 @@ export function chooseTarget({ dir, cwd, home, slug, platform = process.platform
     const target = path.join(gamesDir, candidate);
     const state = folderState(target);
     if (state.isFile) continue;
-    if (state.dotOnly) {
+    if (state.dotOnly && !state.entries.includes('.git')) {
       if (candidate !== slug) notes.push(`~/Games/${slug} already has files, so this game is ~/Games/${candidate}.`);
       return { target, slug: candidate, reason: 'games', notes };
     }
   }
   throw new UserError(`~/Games already has 99 games named like "${slug}". Pick another name, or pass --dir.`);
+}
+
+/** Files already in a (dotfiles-only) target folder, as relative paths. */
+function existingFiles(target) {
+  const files = [];
+  const walk = (relDir, depth) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(path.join(target, relDir), { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      if (files.length >= 2000) return;
+      const rel = relDir ? path.join(relDir, e.name) : e.name;
+      if (e.isDirectory()) {
+        if (e.name !== 'node_modules' && depth < 12) walk(rel, depth + 1);
+      } else files.push(rel);
+    }
+  };
+  walk('', 0);
+  return { files: files.sort() };
 }
 
 function git(args, cwd, env) {
@@ -250,10 +281,18 @@ export function createGame(o) {
   const fixItDir = path.join(path.dirname(skillRoot), 'fix-it');
   const fixItFiles = ['explain-error.mjs', 'errors.json'];
   const settingsSrc = path.join(guardsDir, 'project-settings.json');
+  // The doctor travels with every game (npm run doctor), so its fixes work without the plugin.
+  const doctorFiles = ['doctor.mjs', 'lib/folders.mjs', 'lib/stack.mjs', 'lib/system.mjs'].filter((f) => fs.existsSync(path.join(skillRoot, 'scripts', ...f.split('/'))));
+
+  const missingRequired = REQUIRED_FILES.filter((rel) => !templatePlan.files.includes(path.join(...rel.split('/'))));
+  if (missingRequired.length) throw new UserError(`The ${template} template is missing ${missingRequired.join(', ')}, which every game needs (docs/architecture.md section 4). Nothing was written.`);
+  const missingFixIt = fixItFiles.filter((f) => !fs.existsSync(path.join(fixItDir, f)));
+  if (missingFixIt.length) throw new UserError(`The fix-it skill's ${missingFixIt.join(' and ')} ${missingFixIt.length > 1 ? 'are' : 'is'} missing next to the solana-game skill (${display(fixItDir, home)}), and every game needs them for \`npm run explain\`. Install all of the package's skills together, then try again. Nothing was written.`);
 
   const outputs = new Set(templatePlan.files);
   if (guardsPlan) for (const f of guardsPlan.files) outputs.add(path.join('scripts', 'guard', f));
   for (const f of fixItFiles) outputs.add(path.join('scripts', f));
+  for (const f of doctorFiles) outputs.add(path.join('scripts', ...f.split('/')));
   outputs.add(path.join('.claude', 'settings.json'));
   for (const f of ['state.json', 'lock.json', 'stack.json']) outputs.add(path.join('.solana-game', f));
   const clashes = [...outputs].filter((rel) => fs.existsSync(path.join(target, rel)));
@@ -261,6 +300,10 @@ export function createGame(o) {
     const shown = clashes.slice(0, 5).join(', ');
     throw new UserError(`${target} already has ${shown}${clashes.length > 5 ? ' and more' : ''}, and I never write over existing files. Pick an empty or new folder.`);
   }
+
+  // Whatever was already in the folder (only dotfiles can be) stays out of the first commit.
+  const before = existingFiles(target);
+  if (before.files.length) warnings.push(`Left out of git: ${before.files.slice(0, 6).join(', ')}${before.files.length > 6 ? ' and more' : ''} (already in the folder before the game was made). They stay on disk.`);
 
   progress(`Making "${name}" from the ${template} starter game in ${display(target, home)}`);
   fs.mkdirSync(target, { recursive: true });
@@ -277,11 +320,9 @@ export function createGame(o) {
   } else {
     warnings.push(`The guards folder (${display(guardsDir, home)}) is missing, so this game has no scripts/guard/ yet.`);
   }
-  for (const f of fixItFiles) {
-    const src = path.join(fixItDir, f);
-    if (fs.existsSync(src)) copyFile(src, path.join(target, 'scripts', f), { replace: true });
-    else warnings.push(`The fix-it skill's ${f} is missing, so scripts/${f} was skipped.`);
-  }
+  for (const f of fixItFiles) copyFile(path.join(fixItDir, f), path.join(target, 'scripts', f), { replace: true });
+  for (const f of doctorFiles) copyFile(path.join(skillRoot, 'scripts', ...f.split('/')), path.join(target, 'scripts', ...f.split('/')), { replace: true });
+  if (doctorFiles.includes('doctor.mjs')) done.push('Added the doctor (npm run doctor), which checks this computer against the game\'s stack');
   if (fs.existsSync(settingsSrc)) {
     copyFile(settingsSrc, path.join(target, '.claude', 'settings.json'), { replace: true });
   } else {
@@ -294,15 +335,20 @@ export function createGame(o) {
 
   const gitignoreFile = path.join(target, '.gitignore');
   const ignore = ensureSecretIgnores(fs.existsSync(gitignoreFile) ? fs.readFileSync(gitignoreFile, 'utf8') : '');
-  if (ignore.added.length) {
-    fs.writeFileSync(gitignoreFile, ignore.text);
-    warnings.push(`Added ${ignore.added.join(', ')} to .gitignore so keys and secrets stay out of git.`);
+  let ignoreText = ignore.text;
+  if (ignore.added.length) warnings.push(`Added ${ignore.added.join(', ')} to .gitignore so keys and secrets stay out of git.`);
+  const agentFolders = AGENT_FOLDERS.filter((f) => fs.existsSync(path.join(target, f)) && !ignoreText.split(/\r?\n/).includes(f));
+  if (agentFolders.length) {
+    ignoreText += `${ignoreText.endsWith('\n') || !ignoreText ? '' : '\n'}\n# Added by new-game: agent skill folders installed here are not part of the game\n${agentFolders.join('\n')}\n`;
+    warnings.push(`Kept the agent skill folders ${agentFolders.join(', ')} out of the game's git.`);
   }
+  if (ignoreText !== (fs.existsSync(gitignoreFile) ? fs.readFileSync(gitignoreFile, 'utf8') : '')) fs.writeFileSync(gitignoreFile, ignoreText);
 
   // 3. Name, idea and slug.
-  for (const f of ['GAME.md', 'README.md', 'AUTHORITY.md']) {
-    const file = path.join(target, f);
-    if (fs.existsSync(file)) fs.writeFileSync(file, fill(fs.readFileSync(file, 'utf8'), values));
+  for (const rel of templatePlan.files) {
+    if (rel.includes(path.sep) || !/\.md$|^index\.html$/i.test(rel)) continue;
+    const file = path.join(target, rel);
+    fs.writeFileSync(file, fill(fs.readFileSync(file, 'utf8'), values));
   }
   const configFile = path.join(target, 'game.config.json');
   if (fs.existsSync(configFile)) {
@@ -336,6 +382,7 @@ export function createGame(o) {
     template,
     templateVersion: String(templatePkg.version),
     kernelHash: kernelHash(target),
+    startHash: watchedHash(target),
     guardsHash: guardsHash(target),
   };
   fs.writeFileSync(path.join(marker, 'lock.json'), `${JSON.stringify(lock, null, 2)}\n`);
@@ -361,6 +408,14 @@ export function createGame(o) {
     );
   }
   gitOrThrow(['add', '-A'], target, env, 'git add');
+  if (before.files.length) {
+    gitOrThrow(['rm', '-r', '-q', '--cached', '--ignore-unmatch', '--', ...before.files], target, env, 'Leaving existing files out of git');
+    try {
+      fs.appendFileSync(path.join(target, '.git', 'info', 'exclude'), `\n# Already in the folder before new-game made the game\n${before.files.map((f) => `/${f.split(path.sep).join('/')}`).join('\n')}\n`);
+    } catch {
+      // best effort: the files stay untracked either way
+    }
+  }
   try {
     gitOrThrow(['commit', '-q', '-m', FIRST_CHECKPOINT], target, env, 'The first commit');
   } catch (err) {

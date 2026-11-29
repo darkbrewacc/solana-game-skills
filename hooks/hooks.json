@@ -14,7 +14,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "^(Read|Grep|Glob|Edit|MultiEdit|Write|NotebookEdit|Bash|Monitor|PowerShell)$|^mcp__",
+        "matcher": "^(Read|Grep|Glob|Edit|MultiEdit|Write|NotebookEdit|Bash|Monitor|PowerShell|ReadMcpResourceTool|ReadMcpResourceDirTool)$|^mcp__",
         "hooks": [
           {
             "type": "command",

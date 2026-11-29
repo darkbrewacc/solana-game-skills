@@ -1,12 +1,14 @@
 #!/usr/bin/env node
-// validate-plugin.mjs: strict validation of the plugin itself (manifest, skills, commands, hooks).
+// validate-plugin.mjs: strict validation of the plugin manifest and metadata.
 //
 //   node tools/validate-plugin.mjs [--root <dir>]
 //
 // `claude plugin validate --strict .` at the repo root only checks the marketplace manifest,
 // because the root holds .claude-plugin/marketplace.json. This runs
-// `claude plugin validate --strict --json .claude-plugin/plugin.json`, which also checks every
-// skill and command, and fails on any error or warning except the ones in ACCEPTED below.
+// `claude plugin validate --strict --json .claude-plugin/plugin.json` and fails on any error or
+// warning except the ones in ACCEPTED below. It does NOT check skill or command frontmatter: with
+// Claude Code 2.1.283 that command passes a SKILL.md or command file with broken YAML. Skill
+// frontmatter is checked by tools/lint-skills.mjs and command frontmatter by evals/lint.mjs.
 // It needs the Claude Code CLI; it makes no model calls.
 
 import { spawnSync } from 'node:child_process';

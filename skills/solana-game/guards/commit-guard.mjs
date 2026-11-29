@@ -13,6 +13,7 @@ import { positionals } from './lib/chain.mjs';
 import { findSecrets } from './lib/keys.mjs';
 import { findKeyedRpcUrls } from './lib/rpc.mjs';
 import { findGameRoot, resolveFrom, readTextFile, fileSize } from './lib/fsutil.mjs';
+import { effectsOf } from './lib/effects.mjs';
 import { git, gitLines0, gitTop, statusPaths, showBlob } from './lib/git.mjs';
 
 const MAX_FILES = 3000;
@@ -23,6 +24,7 @@ function parseGit(rec, home) {
   const args = rec.argv.slice(1);
   let cwd = rec.cwd;
   let hooksOff = false;
+  let otherRepo = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY'].some((k) => rec.env && typeof rec.env[k] === 'string');
   let i = 0;
   while (i < args.length) {
     const a = args[i];
@@ -33,11 +35,17 @@ function parseGit(rec, home) {
       i += 2;
       continue;
     }
-    if (a === '--git-dir' || a === '--work-tree' || a === '--namespace' || a === '--config-env') { i += 2; continue; }
+    if (a === '--git-dir' || a === '--work-tree') { otherRepo = true; i += 2; continue; }
+    if (a.startsWith('--git-dir=') || a.startsWith('--work-tree=')) { otherRepo = true; i++; continue; }
+    if (a === '--namespace' || a === '--config-env') { i += 2; continue; }
     if (a.startsWith('-')) { i++; continue; }
     break;
   }
-  return { sub: args[i], args: ['git', ...args.slice(i + 1)], cwd, hooksOff };
+  const sub = args[i];
+  let rest = args.slice(i + 1);
+  // `git add -fA` is `git add -f -A`: none of add's short options take a value.
+  if (sub === 'add' || sub === 'stage') rest = rest.flatMap((a) => (/^-[a-zA-Z]{2,}$/.test(a) ? [...a.slice(1)].map((ch) => `-${ch}`) : [a]));
+  return { sub, args: ['git', ...rest], cwd, hooksOff, otherRepo };
 }
 
 function hasShortFlag(argv, letter) {
@@ -68,9 +76,23 @@ function candidates(g, top) {
     return out;
   }
   if (g.sub === 'push') {
-    const up = git(top, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']);
-    if (up) add(gitLines0(top, ['diff', '--name-only', '-z', '--diff-filter=ACMRT', '@{u}...HEAD']), 'head');
-    else add(gitLines0(top, ['ls-tree', '-r', '-z', '--name-only', 'HEAD']), 'head');
+    // Every commit the push could send: the named refs (or all branches and tags), not yet on
+    // any remote. Each commit's changed files are read from that commit.
+    const pos = positionals(g.args, ['--repo', '--receive-pack', '--exec', '-o', '--push-option', '--signed', '--force-with-lease']);
+    const refs = [];
+    if (g.args.includes('--all') || g.args.includes('--mirror')) refs.push('--branches');
+    if (g.args.includes('--tags') || g.args.includes('--mirror')) refs.push('--tags');
+    for (const spec of pos.slice(1)) {
+      const src = spec.replace(/^\+/, '').split(':')[0];
+      if (src) refs.push(src);
+    }
+    if (!refs.length) refs.push('HEAD');
+    const list = (git(top, ['rev-list', '--max-count=200', ...refs, '--not', '--remotes']) || Buffer.from('')).toString('utf8').split('\n').filter(Boolean);
+    for (const sha of list) {
+      const files = gitLines0(top, ['diff-tree', '--no-commit-id', '--name-only', '-r', '-z', '--root', '--diff-filter=ACMRT', sha]) || [];
+      for (const rel of files) out.push({ rel, from: 'commit', sha });
+    }
+    if (!out.length && !list.length) add(gitLines0(top, ['ls-tree', '-r', '-z', '--name-only', 'HEAD']), 'head');
     return out;
   }
   return out;
@@ -83,7 +105,8 @@ function contentOf(top, c) {
     if (size < 0 || size > MAX_FILE_BYTES) return null;
     return readTextFile(p, MAX_FILE_BYTES);
   }
-  const blob = showBlob(top, c.from === 'index' ? `:${c.rel}` : `HEAD:${c.rel}`, MAX_FILE_BYTES + 1);
+  const spec = c.from === 'index' ? `:${c.rel}` : c.from === 'commit' ? `${c.sha}:${c.rel}` : `HEAD:${c.rel}`;
+  const blob = showBlob(top, spec, MAX_FILE_BYTES + 1);
   if (!blob || blob.length > MAX_FILE_BYTES || blob.includes(0)) return null;
   return blob.toString('utf8');
 }
@@ -93,8 +116,9 @@ function inspect(list, top, inGame) {
   const seen = new Set();
   let budget = MAX_TOTAL_BYTES;
   for (const c of list.slice(0, MAX_FILES)) {
-    if (seen.has(c.rel)) continue;
-    seen.add(c.rel);
+    const id = `${c.sha || ''}:${c.rel}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
     const parts = c.rel.split('/');
     const base = parts[parts.length - 1];
     if (parts.includes('.keys')) { problems.push(`${c.rel} (in a .keys/ key folder)`); continue; }
@@ -119,9 +143,22 @@ runGuard('commit-guard', (ctx) => {
   const analyses = analyzeCommands(toolName, toolInput, cwd, home);
   { const why = unknownSensitiveReason(analyses, 'commit-guard'); if (why) return ctx.deny(why); }
   for (const a of analyses) {
+    // Files this same command writes before it stages or commits: their new text is not on disk
+    // yet when the guard runs, so look at what the command writes.
+    const written = [];
     for (const rec of a.records) {
-      if (rec.name !== 'git' || rec.remote) continue;
+      if (rec.name !== 'git' || rec.remote) {
+        for (const e of effectsOf(rec, home)) if (e.kind === 'write') written.push(e);
+        continue;
+      }
       const g = parseGit(rec, home);
+      if (['add', 'stage', 'commit', 'push'].includes(g.sub) && written.length && (findGameRoot(g.cwd) || findGameRoot(rec.cwd))) {
+        const bad = written.find((e) => (e.path && (/(^|\/)\.keys\//.test(e.path) || /(^|\/)\.env(\.(?!example$)[^/]+)?$/.test(e.path))) || (typeof e.content === 'string' && findSecrets(e.content).length));
+        if (bad) return ctx.deny(`This command writes ${path.basename(bad.path || 'a file')} and then puts it into git, and it holds a key, a seed phrase or env secrets. Keys and env files never go into git.`);
+      }
+      if (g.otherRepo && ['add', 'stage', 'commit', 'push'].includes(g.sub) && (findGameRoot(g.cwd) || findGameRoot(rec.cwd))) {
+        return ctx.deny('Pointing git at another repository or index (--git-dir, --work-tree, GIT_DIR, GIT_WORK_TREE or GIT_INDEX_FILE) inside a game means the secret check looks at the wrong files. Run the git command plainly in the game folder.');
+      }
       if (['update-index', 'hash-object', 'commit-tree', 'update-ref', 'mktree', 'fast-import', 'replace', 'filter-branch'].includes(g.sub)) {
         const top0 = gitTop(g.cwd);
         if (findGameRoot(g.cwd) || (top0 && findGameRoot(top0))) {

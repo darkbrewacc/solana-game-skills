@@ -2,7 +2,7 @@
 
 This file is for an agent changing **this repository**: its skills, commands, guards, scripts, starter
 game and docs. It is not for building a game. Every game made by `/solana-games:new` gets its own
-`AGENTS.md`, written by `new-game`.
+`AGENTS.md`, copied from the template and named by `new-game`.
 
 The package helps beginners build Solana games safely. It is a community project, not affiliated with
 the Solana Foundation, Anza or Anthropic.

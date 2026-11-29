@@ -38,7 +38,7 @@ below are for badge tokens, once the assets module ships.
 
 ## 3. Metaplex Core: only through Umi, behind an adapter
 
-As of 2026-11-29 (package verification V6): Core's JavaScript SDK works only with Umi, and Metaplex
+As of 2026-11-29 (package the package verification of 2026-11-29): Core's JavaScript SDK works only with Umi, and Metaplex
 publishes no kit client for Core. Metaplex's one kit package, mpl-token-metadata-kit, is built on
 kit 6, while this package pins kit 8 (`stack.json`). A community-made kit client for Core exists, but
 Metaplex doesn't publish it.
@@ -51,7 +51,7 @@ Metaplex doesn't publish it.
 
 ## 4. Bubblegum v2 compressed NFTs: caveats
 
-From Metaplex's Bubblegum v2 page, last updated 19 Jun 2026 (package verification V6, medium
+From Metaplex's Bubblegum v2 page, last updated 19 Jun 2026 (package the package verification of 2026-11-29, medium
 confidence for the marketplace table):
 - compressed NFTs can join Core collections;
 - soulbound compressed NFTs need the PermanentFreezeDelegate plugin;

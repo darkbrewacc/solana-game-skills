@@ -32,7 +32,7 @@ The words around the error usually say who wrote it:
    session keys and VRF; Metaplex's skill for NFTs; `solana-mobile-skills` for phone wallets; the
    Helius plugin for its own RPC errors (never its write tools). Check what is installed the way
    `skills/solana-game/references/vendors.md` describes, and never install one just to look.
-2. **The fallback cards** in `skills/solana-game/cards/`, when no vendor skill is installed.
+2. **The fallback cards** in the solana-game skill's cards/ folder (`../../solana-game/cards/` from this file), when no vendor skill is installed.
 3. **The Solana Developer MCP server**, only if it is already connected in this session.
 4. **Official docs and upstream source, at the pinned version.** Read the source at the tag or commit
    that matches stack.json, not the newest main branch: Anchor (the otter-sec/anchor repository),

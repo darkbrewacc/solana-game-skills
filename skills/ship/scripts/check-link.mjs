@@ -16,9 +16,9 @@
  * It never opens faucet.solana.com, never prints a secret, and needs Node 22.20 or later.
  */
 import { createHash, createPrivateKey, createPublicKey } from 'node:crypto';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 export const USAGE = `Usage: node check-link.mjs <link> [--dist <folder>] [--json]
   <link>          the hosted game, for example https://my-game.example
@@ -545,7 +545,17 @@ export async function main(argv, out = console) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+// Compare real paths: Node resolves import.meta.url through symlinks (a symlinked skill folder,
+// macOS /tmp), so a plain comparison would silently skip the whole check.
+function isMain() {
+  try {
+    return !!process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isMain()) {
   main(process.argv.slice(2)).then(
     (code) => {
       process.exitCode = code;

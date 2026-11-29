@@ -309,7 +309,7 @@ export function effectsOf(rec, home) {
     default:
       // formatters and linters that rewrite files: prettier --write, eslint --fix, biome --write, gofmt -w ...
       if (argv.slice(1).some((a) => a === '--write' || a === '--fix' || a === '--apply' || a === '--in-place' || ((rec.name === 'gofmt' || rec.name === 'prettier' || rec.name === 'clang-format') && (a === '-w' || a === '-i')))) {
-        for (const p of positionals(argv, ['--config', '-c', '--ignore-path', '--plugin', '--parser', '--rule', '--ext'])) if (!/^(format|check|lint)$/.test(p)) add(mk('write', rec, p, home, { recursive: true }));
+        for (const p of positionals(argv, ['--config', '-c', '--ignore-path', '--plugin', '--parser', '--rule', '--ext'])) if (!/^(format|check|lint)$/.test(p)) add(mk('write', rec, p, home, { recursive: true, formatter: rec.name }));
       }
   }
   return out;

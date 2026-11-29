@@ -1,0 +1,14 @@
+# Safety files: formatters leave them alone (the guards block changes to them).
+scripts/guard/
+scripts/mainnet/
+scripts/check.mjs
+scripts/scan.mjs
+scripts/lib/game.mjs
+.claude/
+.githooks/
+.solana-game/
+# Generated and build output
+src/generated/
+prebuilt/
+target/
+dist/

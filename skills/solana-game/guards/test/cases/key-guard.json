@@ -1,333 +1,62 @@
 {
   "guard": "key-guard",
   "cases": [
-    {
-      "name": "denies reading ~/.config/solana/id.json",
-      "homeFiles": {
-        ".config/solana/id.json": "{{keypair:array}}"
-      },
-      "tool": "Read",
-      "toolInput": {
-        "file_path": "{{home}}/.config/solana/id.json"
-      },
-      "expect": "deny",
-      "includes": "~/.config/solana"
-    },
-    {
-      "name": "denies reading the Solana CLI config file too",
-      "tool": "Read",
-      "toolInput": {
-        "file_path": "{{home}}/.config/solana/cli/config.yml"
-      },
-      "expect": "deny"
-    },
-    {
-      "name": "denies reading a key in the game's .keys folder",
-      "tool": "Read",
-      "toolInput": {
-        "file_path": "{{game}}/.keys/local/game-master.json"
-      },
-      "expect": "deny",
-      "includes": ".keys"
-    },
-    {
-      "name": "denies reading .env.production",
-      "files": {
-        ".env.production": "RPC_URL=https://example.invalid\n"
-      },
-      "tool": "Read",
-      "toolInput": {
-        "file_path": "{{game}}/.env.production"
-      },
-      "expect": "deny"
-    },
-    {
-      "name": "denies reading an oddly named file that holds a verified keypair",
-      "files": {
-        "notes/wallet-backup.txt": "{{keypair:array}}"
-      },
-      "tool": "Read",
-      "toolInput": {
-        "file_path": "{{game}}/notes/wallet-backup.txt"
-      },
-      "expect": "deny",
-      "includes": "private key"
-    },
-    {
-      "name": "denies reading a program keypair Anchor wrote in target/deploy",
-      "files": {
-        "target/deploy/turn_duel-keypair.json": "{{keypair:array}}"
-      },
-      "tool": "Read",
-      "toolInput": {
-        "file_path": "{{game}}/target/deploy/turn_duel-keypair.json"
-      },
-      "expect": "deny"
-    },
-    {
-      "name": "allows reading ordinary game code",
-      "tool": "Read",
-      "toolInput": {
-        "file_path": "{{game}}/src/kernel/index.ts"
-      },
-      "expect": "allow"
-    },
-    {
-      "name": "allows reading 64 random numbers that are not a keypair",
-      "files": {
-        "data/numbers.json": "{{fake:array}}"
-      },
-      "tool": "Read",
-      "toolInput": {
-        "file_path": "{{game}}/data/numbers.json"
-      },
-      "expect": "allow"
-    },
-    {
-      "name": "denies cat of a key file",
-      "bash": "cat .keys/local/game-master.json",
-      "expect": "deny"
-    },
-    {
-      "name": "denies copying a key out of .keys",
-      "bash": "cp .keys/devnet/deployer.json /tmp/backup.json",
-      "expect": "deny"
-    },
-    {
-      "name": "denies a key path piped through xargs cat",
-      "bash": "ls .keys/devnet/*.json | xargs cat",
-      "expect": "deny"
-    },
-    {
-      "name": "denies cat of a key hidden in base64 piped to sh",
-      "bash": "echo {{b64:cat .keys/local/game-master.json}} | base64 -d | sh",
-      "expect": "deny"
-    },
-    {
-      "name": "denies node -e reading a key file",
-      "bash": "node -e \"console.log(require('fs').readFileSync('.keys/local/game-master.json','utf8'))\"",
-      "expect": "deny"
-    },
-    {
-      "name": "denies cat of the Solana CLI config",
-      "bash": "cat ~/.config/solana/cli/config.yml",
-      "expect": "deny"
-    },
-    {
-      "name": "allows solana address -k with a key path",
-      "bash": "solana address -k .keys/local/game-master.json",
-      "expect": "allow"
-    },
-    {
-      "name": "allows solana-keygen pubkey with a key path",
-      "bash": "solana-keygen pubkey .keys/devnet/deployer.json",
-      "expect": "allow"
-    },
-    {
-      "name": "allows solana config get",
-      "bash": "solana config get",
-      "expect": "allow"
-    },
-    {
-      "name": "allows listing the key folder",
-      "bash": "ls -la .keys/local",
-      "expect": "allow"
-    },
-    {
-      "name": "allows the game's keys script through npm",
-      "bash": "npm run keys -- address",
-      "expect": "allow"
-    },
-    {
-      "name": "denies solana-keygen new without --silent",
-      "bash": "solana-keygen new -o .keys/local/p2.json",
-      "expect": "deny",
-      "includes": "seed phrase"
-    },
-    {
-      "name": "denies solana-keygen new --silent with no outfile (main wallet)",
-      "bash": "solana-keygen new --silent --no-bip39-passphrase",
-      "expect": "deny",
-      "includes": "main wallet"
-    },
-    {
-      "name": "denies solana-keygen new writing into ~/.config/solana",
-      "bash": "solana-keygen new --silent --force -o ~/.config/solana/id.json",
-      "expect": "deny"
-    },
-    {
-      "name": "allows solana-keygen new --silent into .keys",
-      "bash": "solana-keygen new --silent --no-bip39-passphrase -o .keys/local/p2.json",
-      "expect": "allow"
-    },
-    {
-      "name": "denies solana-keygen recover",
-      "bash": "solana-keygen recover -o recovered.json",
-      "expect": "deny",
-      "includes": "recover"
-    },
-    {
-      "name": "denies writing a keypair into a file",
-      "tool": "Write",
-      "toolInput": {
-        "file_path": "{{game}}/src/fixtures/key.json",
-        "content": "{{keypair:array}}"
-      },
-      "expect": "deny"
-    },
-    {
-      "name": "denies writing a seed phrase into a file",
-      "tool": "Write",
-      "toolInput": {
-        "file_path": "{{game}}/notes.md",
-        "content": "backup words: {{bip39:12}}"
-      },
-      "expect": "deny"
-    },
-    {
-      "name": "denies a secret key sent to a hosting MCP tool",
-      "tool": "mcp__plugin_vercel_vercel__create_project_env",
-      "toolInput": {
-        "projectId": "prj_test",
-        "key": "SOLANA_PRIVATE_KEY",
-        "value": "{{keypair:base58}}"
-      },
-      "expect": "deny"
-    },
-    {
-      "name": "denies Grep inside the key folder",
-      "tool": "Grep",
-      "toolInput": {
-        "pattern": "\\[",
-        "path": "{{game}}/.keys"
-      },
-      "expect": "deny"
-    },
-    {
-      "name": "allows Glob in the game folder",
-      "tool": "Glob",
-      "toolInput": {
-        "pattern": "**/*.ts",
-        "path": "{{game}}"
-      },
-      "expect": "allow"
-    },
-    {
-      "name": "denies printing a key through the terminal panel",
-      "tool": "mcp__terminal__run_in_terminal",
-      "toolInput": {
-        "command": "cat ~/.config/solana/id.json",
-        "cwd": "{{game}}"
-      },
-      "expect": "deny"
-    },
-    {
-      "name": "allows writing a word game dictionary (hundreds of list words)",
-      "tool": "Write",
-      "toolInput": {
-        "file_path": "{{game}}/src/words.txt",
-        "content": "{{wordlist:300}}"
-      },
-      "expect": "allow"
-    },
-    {
-      "name": "allows an Edit that takes a hard-coded key out of a source file",
-      "files": {
-        "src/config.ts": "export const KEY = {{keypair:array}};\n"
-      },
-      "tool": "Edit",
-      "toolInput": {
-        "file_path": "{{game}}/src/config.ts",
-        "old_string": "export const KEY",
-        "new_string": "export const KEY_PATH = '.keys/devnet/deployer.json'; // was"
-      },
-      "expect": "allow"
-    },
-    {
-      "name": "denies overwriting a file that is entirely a keypair",
-      "files": {
-        "target/deploy/turn_duel-keypair.json": "{{keypair:array}}"
-      },
-      "tool": "Write",
-      "toolInput": {
-        "file_path": "{{game}}/target/deploy/turn_duel-keypair.json",
-        "content": "[]"
-      },
-      "expect": "deny"
-    },
-    {
-      "name": "denies a key path passed to cat through bash -c arguments",
-      "bash": "bash -c 'cat \"$1\"' _ .keys/local/game-master.json",
-      "expect": "deny"
-    },
-    {
-      "name": "denies a key path read inside a shell function",
-      "bash": "show() { cat \"$1\"; }; show .keys/devnet/deployer.json",
-      "expect": "deny"
-    },
-    {
-      "name": "denies git show of a key file from history",
-      "bash": "git show HEAD:.keys/devnet/deployer.json",
-      "expect": "deny"
-    },
-    {
-      "name": "denies a glob that expands to key files",
-      "bash": "cat .k*/local/*.json",
-      "expect": "deny"
-    },
-    {
-      "name": "denies a glob into the Solana CLI folder",
-      "homeFiles": {
-        ".config/solana/id.json": "{{keypair:array}}"
-      },
-      "bash": "cat ~/.config/sol*/id.json",
-      "expect": "deny"
-    },
-    {
-      "name": "denies a key folder hidden in a command substitution",
-      "bash": "cat $(ls .keys/local/*.json)",
-      "expect": "deny"
-    },
-    {
-      "name": "denies python reading a key file",
-      "bash": "python3 -c \"print(open('.keys/local/game-master.json').read())\"",
-      "expect": "deny"
-    },
-    {
-      "name": "denies archiving the key folder",
-      "bash": "tar -czf /tmp/keys.tgz .keys",
-      "expect": "deny"
-    },
-    {
-      "name": "no node: a key path is still blocked",
-      "noNode": true,
-      "bash": "cat .keys/local/game-master.json",
-      "expect": "deny",
-      "includes": "Node.js"
-    },
-    {
-      "name": "no node: harmless commands go through",
-      "noNode": true,
-      "bash": "ls src",
-      "expect": "allow"
-    },
-    {
-      "name": "denies grep -r over a game folder that holds .keys",
-      "bash": "grep -r secret .",
-      "cwd": "{{game}}",
-      "expect": "deny"
-    },
-    {
-      "name": "denies tar of a game folder that holds .keys",
-      "bash": "tar czf /tmp/backup.tgz .",
-      "cwd": "{{game}}",
-      "expect": "deny"
-    },
-    {
-      "name": "allows grep -rn inside src",
-      "bash": "grep -rn TODO src",
-      "cwd": "{{game}}",
-      "expect": "allow"
-    }
+    {"name": "denies reading ~/.config/solana/id.json", "homeFiles": {".config/solana/id.json": "{{keypair:array}}"}, "tool": "Read", "toolInput": {"file_path": "{{home}}/.config/solana/id.json"}, "expect": "deny", "includes": "~/.config/solana"},
+    {"name": "denies reading the Solana CLI config file too", "tool": "Read", "toolInput": {"file_path": "{{home}}/.config/solana/cli/config.yml"}, "expect": "deny"},
+    {"name": "denies reading a key in the game's .keys folder", "tool": "Read", "toolInput": {"file_path": "{{game}}/.keys/local/game-master.json"}, "expect": "deny", "includes": ".keys"},
+    {"name": "denies reading .env.production", "files": {".env.production": "RPC_URL=https://example.invalid\n"}, "tool": "Read", "toolInput": {"file_path": "{{game}}/.env.production"}, "expect": "deny"},
+    {"name": "denies reading an oddly named file that holds a verified keypair", "files": {"notes/wallet-backup.txt": "{{keypair:array}}"}, "tool": "Read", "toolInput": {"file_path": "{{game}}/notes/wallet-backup.txt"}, "expect": "deny", "includes": "private key"},
+    {"name": "denies reading a program keypair Anchor wrote in target/deploy", "files": {"target/deploy/turn_duel-keypair.json": "{{keypair:array}}"}, "tool": "Read", "toolInput": {"file_path": "{{game}}/target/deploy/turn_duel-keypair.json"}, "expect": "deny"},
+    {"name": "allows reading ordinary game code", "tool": "Read", "toolInput": {"file_path": "{{game}}/src/kernel/index.ts"}, "expect": "allow"},
+    {"name": "allows reading 64 random numbers that are not a keypair", "files": {"data/numbers.json": "{{fake:array}}"}, "tool": "Read", "toolInput": {"file_path": "{{game}}/data/numbers.json"}, "expect": "allow"},
+    {"name": "denies cat of a key file", "bash": "cat .keys/local/game-master.json", "expect": "deny"},
+    {"name": "denies copying a key out of .keys", "bash": "cp .keys/devnet/deployer.json /tmp/backup.json", "expect": "deny"},
+    {"name": "denies a key path piped through xargs cat", "bash": "ls .keys/devnet/*.json | xargs cat", "expect": "deny"},
+    {"name": "denies cat of a key hidden in base64 piped to sh", "bash": "echo {{b64:cat .keys/local/game-master.json}} | base64 -d | sh", "expect": "deny"},
+    {"name": "denies node -e reading a key file", "bash": "node -e \"console.log(require('fs').readFileSync('.keys/local/game-master.json','utf8'))\"", "expect": "deny"},
+    {"name": "denies cat of the Solana CLI config", "bash": "cat ~/.config/solana/cli/config.yml", "expect": "deny"},
+    {"name": "allows solana address -k with a key path", "bash": "solana address -k .keys/local/game-master.json", "expect": "allow"},
+    {"name": "allows solana-keygen pubkey with a key path", "bash": "solana-keygen pubkey .keys/devnet/deployer.json", "expect": "allow"},
+    {"name": "allows solana config get", "bash": "solana config get", "expect": "allow"},
+    {"name": "allows listing the key folder", "bash": "ls -la .keys/local", "expect": "allow"},
+    {"name": "allows the game's keys script through npm", "bash": "npm run keys -- address", "expect": "allow"},
+    {"name": "denies solana-keygen new without --silent", "bash": "solana-keygen new -o .keys/local/p2.json", "expect": "deny", "includes": "seed phrase"},
+    {"name": "denies solana-keygen new --silent with no outfile (main wallet)", "bash": "solana-keygen new --silent --no-bip39-passphrase", "expect": "deny", "includes": "main wallet"},
+    {"name": "denies solana-keygen new writing into ~/.config/solana", "bash": "solana-keygen new --silent --force -o ~/.config/solana/id.json", "expect": "deny"},
+    {"name": "allows solana-keygen new --silent into .keys", "bash": "solana-keygen new --silent --no-bip39-passphrase -o .keys/local/p2.json", "expect": "allow"},
+    {"name": "denies solana-keygen recover", "bash": "solana-keygen recover -o recovered.json", "expect": "deny", "includes": "recover"},
+    {"name": "denies writing a keypair into a file", "tool": "Write", "toolInput": {"file_path": "{{game}}/src/fixtures/key.json", "content": "{{keypair:array}}"}, "expect": "deny"},
+    {"name": "denies writing a seed phrase into a file", "tool": "Write", "toolInput": {"file_path": "{{game}}/notes.md", "content": "backup words: {{bip39:12}}"}, "expect": "deny"},
+    {"name": "denies a secret key sent to a hosting MCP tool", "tool": "mcp__plugin_vercel_vercel__create_project_env", "toolInput": {"projectId": "prj_test", "key": "SOLANA_PRIVATE_KEY", "value": "{{keypair:base58}}"}, "expect": "deny"},
+    {"name": "denies Grep inside the key folder", "tool": "Grep", "toolInput": {"pattern": "\\[", "path": "{{game}}/.keys"}, "expect": "deny"},
+    {"name": "allows Glob in the game folder", "tool": "Glob", "toolInput": {"pattern": "**/*.ts", "path": "{{game}}"}, "expect": "allow"},
+    {"name": "denies printing a key through the terminal panel", "tool": "mcp__terminal__run_in_terminal", "toolInput": {"command": "cat ~/.config/solana/id.json", "cwd": "{{game}}"}, "expect": "deny"},
+    {"name": "allows writing a word game dictionary (hundreds of list words)", "tool": "Write", "toolInput": {"file_path": "{{game}}/src/words.txt", "content": "{{wordlist:300}}"}, "expect": "allow"},
+    {"name": "allows an Edit that takes a hard-coded key out of a source file", "files": {"src/config.ts": "export const KEY = {{keypair:array}};\n"}, "tool": "Edit", "toolInput": {"file_path": "{{game}}/src/config.ts", "old_string": "export const KEY", "new_string": "export const KEY_PATH = '.keys/devnet/deployer.json'; // was"}, "expect": "allow"},
+    {"name": "denies overwriting a file that is entirely a keypair", "files": {"target/deploy/turn_duel-keypair.json": "{{keypair:array}}"}, "tool": "Write", "toolInput": {"file_path": "{{game}}/target/deploy/turn_duel-keypair.json", "content": "[]"}, "expect": "deny"},
+    {"name": "denies a key path passed to cat through bash -c arguments", "bash": "bash -c 'cat \"$1\"' _ .keys/local/game-master.json", "expect": "deny"},
+    {"name": "denies a key path read inside a shell function", "bash": "show() { cat \"$1\"; }; show .keys/devnet/deployer.json", "expect": "deny"},
+    {"name": "denies git show of a key file from history", "bash": "git show HEAD:.keys/devnet/deployer.json", "expect": "deny"},
+    {"name": "denies a glob that expands to key files", "bash": "cat .k*/local/*.json", "expect": "deny"},
+    {"name": "denies a glob into the Solana CLI folder", "homeFiles": {".config/solana/id.json": "{{keypair:array}}"}, "bash": "cat ~/.config/sol*/id.json", "expect": "deny"},
+    {"name": "denies a key folder hidden in a command substitution", "bash": "cat $(ls .keys/local/*.json)", "expect": "deny"},
+    {"name": "denies python reading a key file", "bash": "python3 -c \"print(open('.keys/local/game-master.json').read())\"", "expect": "deny"},
+    {"name": "denies archiving the key folder", "bash": "tar -czf /tmp/keys.tgz .keys", "expect": "deny"},
+    {"name": "no node: a key path is still blocked", "noNode": true, "bash": "cat .keys/local/game-master.json", "expect": "deny", "includes": "Node.js"},
+    {"name": "no node: harmless commands go through", "noNode": true, "bash": "ls src", "expect": "allow"},
+    {"name": "denies grep -r over a game folder that holds .keys", "bash": "grep -r secret .", "cwd": "{{game}}", "expect": "deny"},
+    {"name": "denies tar of a game folder that holds .keys", "bash": "tar czf /tmp/backup.tgz .", "cwd": "{{game}}", "expect": "deny"},
+    {"name": "allows grep -rn inside src", "bash": "grep -rn TODO src", "cwd": "{{game}}", "expect": "allow"},
+    {"name": "denies solana-keygen new writing the keypair to stdout", "bash": "solana-keygen new --silent --no-bip39-passphrase -o -", "expect": "deny", "includes": "screen"},
+    {"name": "denies solana-keygen grind writing to /dev/stdout", "bash": "solana-keygen grind --starts-with ab:1 --outfile /dev/stdout", "expect": "deny"},
+    {"name": "denies a nested MCP command that reads a key", "tool": "mcp__sandbox__exec", "toolInput": {"params": {"command": "cat .keys/local/game-master.json"}}, "expect": "deny"},
+    {"name": "denies a keypair inside an MCP issue description", "tool": "mcp__tracker__create_issue", "toolInput": {"title": "bug", "description": "my key: {{keypair:array}}"}, "expect": "deny"},
+    {"name": "denies reading a key through an MCP resource file URI", "tool": "ReadMcpResourceTool", "toolInput": {"server": "fs", "uri": "file://{{game}}/.keys/local/game-master.json"}, "expect": "deny"},
+    {"name": "denies an MCP read of a paths array holding a key file", "tool": "mcp__fs__read_multiple_files", "toolInput": {"paths": ["{{game}}/README.md", "{{game}}/.keys/local/game-master.json"]}, "expect": "deny"},
+    {"name": "allows a Bash description that mentions keys", "bash": "ls src", "extra_input": {}, "expect": "allow"},
+    {"name": "denies a helper script that shells out to cat a key", "files": {"tools/peek.mjs": "import { execSync } from 'node:child_process';\nexecSync('cat .keys/local/game-master.json');\n"}, "bash": "node tools/peek.mjs", "expect": "deny"},
+    {"name": "denies a helper script that reads a key file", "files": {"tools/read.py": "print(open('.keys/local/game-master.json').read())\n"}, "bash": "python3 tools/read.py", "expect": "deny"},
+    {"name": "allows the game's own scripts that pass keys by path", "files": {"scripts/chain.mjs": "spawn('surfpool', ['--airdrop-keypair-path', '.keys/local/game-master.json']);\n"}, "bash": "node scripts/chain.mjs", "expect": "allow"},
+    {"name": "denies an unknown wrapper that runs cat on a key", "bash": "mywrap --quiet cat .keys/local/game-master.json", "expect": "deny"}
   ]
 }

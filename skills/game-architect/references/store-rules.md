@@ -13,9 +13,10 @@ entry for a real build.
 - Run `node scripts/check-store-rules.mjs` from the game-architect skill folder. It lists every entry
   and exits with code 1 when any is past its re-check date. `--platform <id>` checks one entry and
   `--json` prints machine output.
-- When an entry is stale: re-read its source, update the entry, set `Checked` to today and
-  `Re-check by` to 90 days later, and say what changed in the pull request. Never build a store
-  target from a stale entry.
+- When an entry is stale: in a game session, re-read its source live, tell the person what changed,
+  and leave the package files alone. Only when working in the solana-game-skills repository, update
+  the entry, set `Checked` to today and `Re-check by` to 90 days later, and say what changed in the
+  pull request. Never build a store target from a stale entry.
 - Status words: `verified` means the package's fact-check round confirmed it; `read` means the author
   of the entry read it from the primary source but it has not been fact-checked yet; `guidance` means
   there is no store policy to check, so the entry is our advice.
@@ -36,7 +37,7 @@ design must leave room for. v0.1 has no per-store build switch: a chain-off buil
 
 ## Steam
 
-Id: `steam` · Checked: 2026-11-29 · Re-check by: 2027-02-27 · Status: verified (fact-check C7)
+Id: `steam` · Checked: 2026-11-29 · Re-check by: 2027-02-27 · Status: verified (fact-checked 2026-11-29)
 Source: https://partner.steamgames.com/doc/gettingstarted/onboarding (the list of what not to publish on Steam, item 13)
 
 - **Rule:** Steamworks' onboarding rules don't accept applications built on blockchain technology
@@ -47,11 +48,11 @@ Source: https://partner.steamgames.com/doc/gettingstarted/onboarding (the list o
   cautious reading, since Valve gives no interpretation: no links from the Steam build to those
   features either.
 - **Seen in the wild:** Aurory's RPG, now called Amiko Legends, has a Steam page (coming soon, no
-  price listed, checked 2026-11-29) with no blockchain or NFT mentions (fact-check G2).
+  price listed, checked 2026-11-29) with no blockchain or NFT mentions (fact-checked 2026-11-29).
 
 ## Apple App Store
 
-Id: `apple` · Checked: 2026-11-29 · Re-check by: 2027-02-27 · Status: verified (fact-check C8)
+Id: `apple` · Checked: 2026-11-29 · Re-check by: 2027-02-27 · Status: verified (fact-checked 2026-11-29)
 Source: https://developer.apple.com/app-store/review/guidelines/ (App Review Guidelines, last updated 16 Oct 2026)
 
 - **Unlocking:** unlocking features or functionality (subscriptions, in-game currency, levels,
@@ -81,12 +82,12 @@ Source: https://developer.apple.com/app-store/review/guidelines/ (App Review Gui
   collection as display only. From our own projects: a past iOS build of ours hid its SOL shop to meet
   the In-App Purchase rule. The simplest store-safe option is the chain-off build.
 - **Real money:** Photo Finish LIVE's iOS app is rated 18+, marked "Contains Gambling" and advertises
-  real-money prizes (fact-check G8, checked 2026-11-29). Real-money play is possible on iOS, but only
+  real-money prizes (the package fact-check of 2026-11-29, checked 2026-11-29). Real-money play is possible on iOS, but only
   with the age, region and identity checks that gambling law brings.
 
 ## Google Play
 
-Id: `google-play` · Checked: 2026-11-29 · Re-check by: 2027-02-27 · Status: verified (fact-check C9)
+Id: `google-play` · Checked: 2026-11-29 · Re-check by: 2027-02-27 · Status: verified (fact-checked 2026-11-29)
 Source: https://support.google.com/googleplay/android-developer/answer/13607354 (Blockchain-based Content policy, announced 12 Jul 2023)
 
 - **NFTs are allowed, with conditions:** declare, through the Financial features declaration on Play
@@ -123,8 +124,8 @@ Source: https://legal.solanamobile.com/publisher-policy-web (Solana Mobile Publi
   documentation the law requires. We found no rule specific to tokens, NFTs or gambling in the policy
   text. Local law still applies.
 - **Seen in the wild:** DeFi Land launched OnlyFarms as a dApp Store exclusive on 13 Aug 2025
-  (fact-check G5). Slimecoin, a USDC mini-game platform, was featured in the store's first dApp
-  Spotlight in July 2026 (fact-check G10).
+  (fact-checked 2026-11-29). Slimecoin, a USDC mini-game platform, was featured in the store's first dApp
+  Spotlight in July 2026 (fact-checked 2026-11-29).
 - **Build:** the full build, using Mobile Wallet Adapter for Android wallets. Ask Solana Mobile's
   skills about publishing. Never claim an affiliation you don't have, never point a webview at
   untrusted pages, and keep money features fenced here as everywhere else.

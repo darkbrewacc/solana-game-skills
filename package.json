@@ -15,7 +15,7 @@
   },
   "scripts": {
     "test": "node tools/run-tests.mjs",
-    "lint": "node tools/lint-skills.mjs && node tools/check-pins.mjs && node tools/gen-versions.mjs --check",
+    "lint": "node tools/lint-skills.mjs && node tools/check-pins.mjs && node tools/gen-versions.mjs --check && node evals/lint.mjs",
     "gen:versions": "node tools/gen-versions.mjs",
     "validate": "claude plugin validate --strict .",
     "validate:plugin": "node tools/validate-plugin.mjs",

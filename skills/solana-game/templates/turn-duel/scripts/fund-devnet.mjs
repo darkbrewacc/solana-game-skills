@@ -1,7 +1,9 @@
-// Get a little devnet SOL (test money) for your devnet game-master key.
+// Get a little devnet SOL (test money) for your devnet game-master key, or for a public address.
 //
-//   npm run fund:devnet                 one airdrop request to devnet, then the other options
-//   npm run fund:devnet -- --dry-run    only show what it would do
+//   npm run fund:devnet                        one airdrop request to devnet, then the other options
+//   npm run fund:devnet -- --to <address>      the same, for a public address instead (for example
+//                                              your own browser wallet, so you can fund friends)
+//   npm run fund:devnet -- --dry-run           only show what it would do
 //
 // It never opens or automates faucet.solana.com: that page asks AI agents not to use it. The
 // allowed routes are one devnet RPC airdrop (with a retry), devnet-pow (a proof-of-work faucet you
@@ -10,20 +12,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { ROOT, createKeypairFile, loadStack, parseFlags, publicKeyOfFile, rpcCall } from './lib/game.mjs';
+import { ROOT, base58Decode, createKeypairFile, loadStack, parseFlags, publicKeyOfFile, rpcCall } from './lib/game.mjs';
 
 const KEY = path.join(ROOT, '.keys', 'devnet', 'game-master.json');
 
 async function main() {
   let flags;
   try {
-    flags = parseFlags(process.argv.slice(2), { sol: 'string', 'dry-run': 'boolean', rpc: 'string', help: 'boolean' });
+    flags = parseFlags(process.argv.slice(2), { sol: 'string', 'dry-run': 'boolean', rpc: 'string', to: 'string', help: 'boolean' });
   } catch (err) {
     console.error(err.message);
     return 2;
   }
   if (flags.help) {
-    console.log('Usage: npm run fund:devnet -- [--sol 1] [--dry-run]');
+    console.log('Usage: npm run fund:devnet -- [--to <public address>] [--sol 1] [--dry-run]');
     return 0;
   }
   const stack = loadStack();
@@ -37,7 +39,16 @@ async function main() {
     return 1;
   }
   let address;
-  if (fs.existsSync(KEY)) address = publicKeyOfFile(KEY);
+  if (flags.to) {
+    // A public address only: never a key file, never a secret.
+    let bytes = null;
+    try { bytes = base58Decode(flags.to); } catch { bytes = null; }
+    if (!bytes || bytes.length !== 32) {
+      console.log('--to needs a public address (32 bytes in base58), such as the one your browser wallet or the game shows.');
+      return 2;
+    }
+    address = flags.to;
+  } else if (fs.existsSync(KEY)) address = publicKeyOfFile(KEY);
   else if (flags['dry-run']) address = '(a new devnet game-master key would be made in .keys/devnet/)';
   else {
     address = createKeypairFile(KEY);
