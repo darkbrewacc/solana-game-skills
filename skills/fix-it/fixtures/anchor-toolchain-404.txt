@@ -1,0 +1,11 @@
+Command not installed: `agave-install`. Installing from https://release.anza.xyz/v2.1.0/install
+downloading v2.1.0 installer
+  ✨ 2.1.0 initialized
+
+Please update your PATH environment variable to include the solana programs:
+    PATH="~/.local/share/solana/install/active_release/bin:$PATH"
+
+Error: setting up Solana 2.1.0 resolved from recommended Solana for anchor 0.31.1 (global default (avm use))
+
+Caused by:
+    Ran installer from https://release.anza.xyz/v2.1.0/install, but `agave-install` is still unavailable and active `solana` is unavailable; cannot activate Solana 2.1.0

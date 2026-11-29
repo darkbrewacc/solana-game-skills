@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem privately
+    url: https://github.com/darkbrewacc/solana-game-skills/security/advisories/new
+    about: Guard bypasses, key exposure or anything that could reach mainnet. Please don't file these as public issues.

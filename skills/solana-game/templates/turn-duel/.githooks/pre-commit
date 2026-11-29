@@ -1,0 +1,4 @@
+#!/bin/sh
+# Blocks commits that contain private keys, seed phrases or keyed RPC URLs.
+# Turned on by: git config core.hooksPath .githooks (new-game does this).
+exec node scripts/scan.mjs --staged

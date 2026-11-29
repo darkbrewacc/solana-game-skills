@@ -1,0 +1,102 @@
+name: Bug report
+description: Something in the package didn't work the way the docs say it should.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Two things first:
+
+        - **Security problem?** Please don't file it here. Report it privately: https://github.com/darkbrewacc/solana-game-skills/security/advisories/new
+        - **Never paste a private key, seed phrase, `.env` file or RPC URL with an API key**, even an old one. Replace them with `<redacted>`.
+  - type: checkboxes
+    id: before
+    attributes:
+      label: Before you send
+      options:
+        - label: I removed private keys, seed phrases, API keys and keyed RPC URLs from everything below.
+          required: true
+        - label: This is not a security vulnerability (those go to a private advisory).
+          required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: In plain words. What did you ask for, and what did you see?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The prompts or commands you ran, in order.
+      placeholder: |
+        1. /solana-games:new two wizards duel on a grid
+        2. /solana-games:next
+        3. ...
+  - type: dropdown
+    id: channel
+    attributes:
+      label: How did you install it?
+      options:
+        - Claude Code plugin (/plugin install solana-games@solana-game-skills)
+        - npx skills add darkbrewacc/solana-game-skills
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part?
+      options:
+        - A command (/solana-games:...)
+        - A skill
+        - A guard blocked something it shouldn't have
+        - A guard missed something it should have blocked (if keys or mainnet are involved, use a private advisory instead)
+        - The starter game (turn-duel)
+        - A script (doctor, new-game, play, chain, check, share, ...)
+        - The docs
+        - Something else
+    validations:
+      required: true
+  - type: dropdown
+    id: milestone
+    attributes:
+      label: Where were you in your game?
+      options:
+        - Not in a game yet (install or setup)
+        - practice
+        - local-chain
+        - your-rules
+        - devnet-share
+        - launch-readiness
+        - Not sure
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: The package version, your agent and its version, and the output of `node --version`.
+      placeholder: "solana-games <version>, Claude Code <version>, Node <version>"
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "macOS (Apple silicon), Ubuntu, Windows with WSL2, ..."
+  - type: input
+    id: stack
+    attributes:
+      label: Game stack (if you were in a game)
+      description: The `stack` and `templateVersion` values from your game's `.solana-game/lock.json`.
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The error text, or the output of `npm run explain` or `/solana-games:doctor`, with secrets removed.
+      render: shell

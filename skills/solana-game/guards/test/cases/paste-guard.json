@@ -1,0 +1,24 @@
+{
+  "guard": "paste-guard",
+  "cases": [
+    {"name":"blocks a pasted 64-number keypair array","prompt":"here is my wallet so you can deploy: {{keypair:array}}","expect":"block","includes":"private key"},
+    {"name":"blocks a pretty-printed keypair array","prompt":"id.json says:\n{{keypair:array-pretty}}","expect":"block"},
+    {"name":"blocks a base58 secret key","prompt":"use this secret: {{keypair:base58}} thanks","expect":"block"},
+    {"name":"blocks a hex secret key","prompt":"key={{keypair:hex}}","expect":"block"},
+    {"name":"blocks a base64 secret key","prompt":"my exported key is {{keypair:base64}}","expect":"block"},
+    {"name":"blocks a 12-word seed phrase with a valid checksum","prompt":"my phrase is {{bip39:12}}","expect":"block","includes":"seed phrase"},
+    {"name":"blocks a numbered 24-word seed phrase","prompt":"recovery words:\n{{bip39numbered:24}}","expect":"block","includes":"seed phrase"},
+    {"name":"blocks a PEM private key","prompt":"here is the server key\n{{pem}}","expect":"block","includes":"PEM"},
+    {"name":"the block message tells the user to move funds","prompt":"{{bip39:24}}","expect":"block","includes":["new wallet","history files"]},
+    {"name":"allows a public address","prompt":"send the prize to {{pubkey}} on devnet","expect":"allow"},
+    {"name":"allows a transaction signature","prompt":"why did {{sig}} fail?","expect":"allow"},
+    {"name":"allows 64 random numbers that are not a keypair","prompt":"board state: {{fake:array}}","expect":"allow"},
+    {"name":"allows BIP39 words whose checksum is wrong","prompt":"{{bip39bad:12}}","expect":"allow"},
+    {"name":"allows talking about mainnet and seed phrases","prompt":"What is a seed phrase, and how would I go to mainnet later?","expect":"allow"},
+    {"name":"lets a keyed RPC URL through with a note for Claude","prompt":"my rpc is {{keyedurl:mainnet}}","expect":"context","includes":"API key"},
+    {"name":"plain game idea: no output","prompt":"make a game where cats place yarn balls on a grid","expect":"silent"},
+    {"name":"allows pasting a long word list for a word game","prompt":"use these words for the puzzle:\n{{wordlist:300}}","expect":"allow"},
+    {"name":"no node: key-shaped text is held back","noNode":true,"prompt":"{{keypair:array}}","expect":"block","includes":"Node.js"},
+    {"name":"no node: ordinary chat about mainnet still goes through","noNode":true,"prompt":"how do I deploy my solana game to mainnet later?","expect":"allow"}
+  ]
+}

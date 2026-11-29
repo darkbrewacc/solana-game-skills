@@ -1,0 +1,78 @@
+# Nightly: the pinned lane must stay green (Linux and macOS). The latest lane builds the starter game
+# with the newest Solana, Anchor, Surfpool and npm releases and only reports drift; it never fails
+# the build. A drift table goes in the run summary.
+
+name: Nightly
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint and tests (pinned)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the minimum Node version from stack.json
+        id: stack
+        run: echo "node=$(jq -r '.toolchain.node.min' skills/solana-game/stack.json)" >> "$GITHUB_OUTPUT"
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ steps.stack.outputs.node }}
+      - name: npm run lint
+        run: npm run lint
+      - name: npm test
+        run: npm test
+
+  pinned-linux:
+    name: Pinned lane (Linux)
+    uses: ./.github/workflows/template-check.yml
+    with:
+      lane: pinned
+      runner: ubuntu-latest
+
+  pinned-macos:
+    name: Pinned lane (macOS arm64)
+    uses: ./.github/workflows/template-check.yml
+    with:
+      lane: pinned
+      runner: macos-latest
+
+  latest:
+    name: Latest lane (informational)
+    uses: ./.github/workflows/template-check.yml
+    with:
+      lane: latest
+      runner: ubuntu-latest
+
+  drift:
+    name: Drift report (informational)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the minimum Node version from stack.json
+        id: stack
+        run: echo "node=$(jq -r '.toolchain.node.min' skills/solana-game/stack.json)" >> "$GITHUB_OUTPUT"
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ steps.stack.outputs.node }}
+      - name: Compare stack.json pins with the newest releases
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/drift-report.mjs --markdown | tee -a "$GITHUB_STEP_SUMMARY"

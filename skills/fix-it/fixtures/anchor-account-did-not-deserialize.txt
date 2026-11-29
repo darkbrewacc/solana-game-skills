@@ -1,0 +1,1 @@
+AnchorError caused by account: game_match. Error Code: AccountDidNotDeserialize. Error Number: 3003. Error Message: Failed to deserialize the account.

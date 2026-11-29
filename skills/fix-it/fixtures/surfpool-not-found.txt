@@ -1,0 +1,11 @@
+zsh:1: command not found: surfpool
+Error: spawn surfpool ENOENT
+    at ChildProcess._handle.onexit (node:internal/child_process:287:19)
+    at onErrorNT (node:internal/child_process:525:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'spawn surfpool',
+  path: 'surfpool',
+  spawnargs: [ 'start', '--offline', '--no-tui' ]
+}

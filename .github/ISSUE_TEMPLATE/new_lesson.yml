@@ -1,0 +1,76 @@
+name: New lesson
+description: Something that went wrong (or right) while building a Solana game, so it can become a check.
+title: "[Lesson] "
+labels: ["lesson"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every lesson in this package becomes a check: a test, a guard rule, an `errors.json` entry or an eval case. Tell us what happened and we'll help find the right one.
+
+        Keep it public and generic. Describe projects by what they are ("a creature-collector whose save endpoint trusted the client"), not by name, and leave out people's names, email addresses, keys and private links.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: The problem, in plain words. Include the exact error text if there was one.
+    validations:
+      required: true
+  - type: input
+    id: when
+    attributes:
+      label: When did it happen?
+      description: A date (YYYY-MM-DD). Tools change fast, so the date matters.
+      placeholder: "2026-11-29"
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: What fixed it, or would have?
+    validations:
+      required: true
+  - type: dropdown
+    id: check
+    attributes:
+      label: What kind of check could catch it next time?
+      multiple: true
+      options:
+        - A test (template, script or program)
+        - A guard rule (block something dangerous)
+        - An errors.json entry (explain an error in one sentence)
+        - A doctor trap (spot a broken setup)
+        - An eval case (a decision Claude should get right)
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of the package does it touch?
+      multiple: true
+      options:
+        - Setup and toolchain (doctor)
+        - What goes on-chain (game-architect)
+        - On-chain program (game-programs)
+        - Client, wallets and transactions (game-client)
+        - Local chain, bots and checks (playtest)
+        - Error messages (fix-it)
+        - Security and cheating (game-security)
+        - Devnet share and launch (ship)
+        - Rewards and money (game-economy)
+        - Real-time play and rollups (realtime)
+        - Docs
+        - Not sure
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Public links, release notes or captured output. Any number needs a source and a date.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before you send
+      options:
+        - label: I removed keys, seed phrases, API keys, personal names, email addresses and private links.
+          required: true

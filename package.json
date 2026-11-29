@@ -1,0 +1,26 @@
+{
+  "name": "solana-game-skills",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Community Claude Code plugin and agent skills for building Solana games. Not affiliated with the Solana Foundation, Anza or Anthropic.",
+  "license": "MIT",
+  "author": "solana-game-skills contributors",
+  "homepage": "https://github.com/darkbrewacc/solana-game-skills",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/darkbrewacc/solana-game-skills.git"
+  },
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "scripts": {
+    "test": "node tools/run-tests.mjs",
+    "lint": "node tools/lint-skills.mjs && node tools/check-pins.mjs && node tools/gen-versions.mjs --check",
+    "gen:versions": "node tools/gen-versions.mjs",
+    "validate": "claude plugin validate --strict .",
+    "validate:plugin": "node tools/validate-plugin.mjs",
+    "doctor": "node skills/solana-game/scripts/doctor.mjs",
+    "check:client-deps": "node tools/check-client-deps.mjs",
+    "drift": "node tools/drift-report.mjs"
+  }
+}

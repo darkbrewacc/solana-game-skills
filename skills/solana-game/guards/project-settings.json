@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(~/.config/solana/**)",
+      "Edit(~/.config/solana/**)",
+      "Read(.keys/**)",
+      "Edit(.keys/**)",
+      "Read(*-keypair.json)",
+      "Edit(*-keypair.json)",
+      "Read(id.json)",
+      "Read(deployer*.json)",
+      "Read(.env.production)",
+      "Read(.env.production.*)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/settings.local.json)",
+      "Edit(/.githooks/**)",
+      "Edit(/scripts/guard/**)",
+      "Edit(/scripts/mainnet/**)",
+      "Edit(/.solana-game/lock.json)",
+      "Edit(/.solana-game/last-check.json)",
+      "Bash(solana-keygen recover *)",
+      "Bash(solana-keygen new)",
+      "WebFetch(domain:faucet.solana.com)",
+      "mcp__plugin_helius_helius__heliusWrite",
+      "mcp__helius__heliusWrite"
+    ]
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR\"/scripts/guard/run.sh paste-guard",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^(Read|Grep|Glob|Edit|MultiEdit|Write|NotebookEdit|Bash|Monitor|PowerShell)$|^mcp__",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR\"/scripts/guard/run.sh key-guard",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "^(Bash|Monitor|PowerShell)$|^mcp__",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR\"/scripts/guard/run.sh mainnet-guard",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "^(Write|Edit|MultiEdit|NotebookEdit|Bash|Monitor|PowerShell)$|^mcp__",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR\"/scripts/guard/run.sh rpc-key-guard",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "^(Bash|Monitor|PowerShell)$|^mcp__",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR\"/scripts/guard/run.sh commit-guard",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "^(WebFetch|Bash|Monitor|PowerShell)$|^mcp__",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR\"/scripts/guard/run.sh faucet-guard",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "^(Edit|MultiEdit|Write|NotebookEdit|Bash|Monitor|PowerShell)$|^mcp__",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR\"/scripts/guard/run.sh guard-integrity",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "^(Edit|MultiEdit|Write|NotebookEdit|Bash|Monitor|PowerShell)$|^mcp__",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR\"/scripts/guard/run.sh test-tamper-guard",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "^(Bash|Monitor|PowerShell)$|^mcp__",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR\"/scripts/guard/run.sh supply-chain-guard",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR\"/scripts/guard/run.sh done-guard",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR\"/scripts/guard/run.sh session-status",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

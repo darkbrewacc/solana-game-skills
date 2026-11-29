@@ -1,0 +1,23 @@
+{
+  "name": "Grid Duel",
+  "slug": "grid-duel",
+  "tagline": "Take turns placing pieces. Line them up to win.",
+  "board": {
+    "width": 6,
+    "height": 6,
+    "winLength": 4
+  },
+  "turnSeconds": 120,
+  "pieces": {
+    "x": {
+      "name": "ring",
+      "shape": "ring",
+      "color": "#ffc53d"
+    },
+    "o": {
+      "name": "diamond",
+      "shape": "diamond",
+      "color": "#4d9fff"
+    }
+  }
+}

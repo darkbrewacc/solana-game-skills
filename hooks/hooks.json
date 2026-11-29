@@ -1,0 +1,120 @@
+{
+  "description": "solana-games guards: block private keys and seed phrases, mainnet writes, faucet automation, guard tampering, loosened security tests and risky installs; a done check and a status line inside game folders. They run locally and make no network calls.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/skills/solana-game/guards/run.sh\" paste-guard",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^(Read|Grep|Glob|Edit|MultiEdit|Write|NotebookEdit|Bash|Monitor|PowerShell)$|^mcp__",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/skills/solana-game/guards/run.sh\" key-guard",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "^(Bash|Monitor|PowerShell)$|^mcp__",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/skills/solana-game/guards/run.sh\" mainnet-guard",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "^(Write|Edit|MultiEdit|NotebookEdit|Bash|Monitor|PowerShell)$|^mcp__",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/skills/solana-game/guards/run.sh\" rpc-key-guard",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "^(Bash|Monitor|PowerShell)$|^mcp__",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/skills/solana-game/guards/run.sh\" commit-guard",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "^(WebFetch|Bash|Monitor|PowerShell)$|^mcp__",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/skills/solana-game/guards/run.sh\" faucet-guard",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "^(Edit|MultiEdit|Write|NotebookEdit|Bash|Monitor|PowerShell)$|^mcp__",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/skills/solana-game/guards/run.sh\" guard-integrity",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "^(Edit|MultiEdit|Write|NotebookEdit|Bash|Monitor|PowerShell)$|^mcp__",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/skills/solana-game/guards/run.sh\" test-tamper-guard",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "^(Bash|Monitor|PowerShell)$|^mcp__",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/skills/solana-game/guards/run.sh\" supply-chain-guard",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/skills/solana-game/guards/run.sh\" done-guard",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/skills/solana-game/guards/run.sh\" session-status",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

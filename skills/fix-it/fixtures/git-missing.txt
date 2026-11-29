@@ -1,0 +1,2 @@
+zsh:1: command not found: git
+/bin/bash: git: command not found

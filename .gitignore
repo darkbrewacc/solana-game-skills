@@ -1,0 +1,23 @@
+# dependencies and build output
+node_modules/
+target/
+dist/
+.anchor/
+test-ledger/
+.surfpool/
+*.tsbuildinfo
+
+# secrets: never commit keys or env files
+.env
+.env.*
+!.env.example
+**/keys/
+*-keypair.json
+id.json
+deployer*.json
+
+# eval run output
+evals/results/
+
+# OS
+.DS_Store

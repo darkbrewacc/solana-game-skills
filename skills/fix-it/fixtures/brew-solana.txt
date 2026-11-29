@@ -1,0 +1,4 @@
+error: no such command: `build-sbf`
+
+help: view all installed commands with `cargo --list`
+help: find a package to install `build-sbf` with `cargo search cargo-build-sbf`

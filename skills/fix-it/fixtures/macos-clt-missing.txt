@@ -1,0 +1,1 @@
+xcrun: error: invalid DEVELOPER_DIR path (/tmp/fixture/clt/CommandLineTools), missing xcrun at: /tmp/fixture/clt/CommandLineTools/usr/bin/xcrun

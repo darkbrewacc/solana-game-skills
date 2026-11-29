@@ -1,0 +1,107 @@
+# Every pull request and push: skill lint, pin and versions checks, the test suites, plugin
+# validation, and a fresh game from the turn-duel template on the pinned toolchain.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    name: Lint (skills, pins, versions.md)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the minimum Node version from stack.json
+        id: stack
+        run: echo "node=$(jq -r '.toolchain.node.min' skills/solana-game/stack.json)" >> "$GITHUB_OUTPUT"
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ steps.stack.outputs.node }}
+      - name: npm run lint
+        run: npm run lint
+
+  test:
+    name: Tests (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        node: [stack-minimum, lts/*]
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Pick the Node version
+        id: node
+        env:
+          WANT: ${{ matrix.node }}
+        run: |
+          if [ "$WANT" = "stack-minimum" ]; then
+            echo "version=$(jq -r '.toolchain.node.min' skills/solana-game/stack.json)" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=$WANT" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ steps.node.outputs.version }}
+      - name: npm test
+        run: npm test
+
+  validate:
+    name: Plugin validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # The Claude Code version this repo was checked with. Bump it on purpose.
+      CLAUDE_CODE_VERSION: "2.1.283"
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+      DISABLE_AUTOUPDATER: "1"
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the minimum Node version from stack.json
+        id: stack
+        run: echo "node=$(jq -r '.toolchain.node.min' skills/solana-game/stack.json)" >> "$GITHUB_OUTPUT"
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ steps.stack.outputs.node }}
+      - name: Install the Claude Code CLI
+        run: npm install --global "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+      - name: Validate the marketplace manifest (claude plugin validate --strict .)
+        run: |
+          claude --version
+          npm run validate
+      - name: Validate the plugin, its skills and commands
+        # The repo-root check above only reads marketplace.json; this one reads plugin.json and
+        # every skill and command, strictly, apart from the warnings tools/validate-plugin.mjs accepts.
+        run: npm run validate:plugin
+
+  template:
+    name: Template (pinned)
+    needs: lint
+    uses: ./.github/workflows/template-check.yml
+    with:
+      lane: pinned
+      runner: ubuntu-latest

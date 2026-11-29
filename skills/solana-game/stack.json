@@ -1,0 +1,373 @@
+{
+  "id": "2026.11",
+  "status": "stable",
+  "checked": "2026-11-29",
+  "about": "The single source of truth for versions in this package. Skills never state version numbers in prose; they point here. docs/versions.md is generated from this file (npm run gen:versions). Generated games copy this file into .solana-game/stack.json and never auto-upgrade.",
+  "policy": {
+    "minReleaseAgeDays": 14,
+    "rule": "A release joins the stack only when it is at least 14 days old and CI is green on it. Security fixes are the only exception.",
+    "exceptions": [
+      {
+        "package": "surfpool",
+        "version": "1.8.0",
+        "reason": "Released 2026-11-25. It is the version installed and checked on the maintainer machine for this first stack. Replace it with the newest release that is at least 14 days old when the next stack is cut."
+      }
+    ]
+  },
+  "toolchain": {
+    "node": {
+      "min": "22.20.0",
+      "why": "npx skills 1.9.x requires Node 22.20.0 or later, and Node 22.18+ runs TypeScript files with type stripping."
+    },
+    "git": {
+      "min": "2.30.0"
+    },
+    "rust": {
+      "channel": "1.89.0",
+      "source": "rust-toolchain.toml written by anchor init 1.2.2",
+      "note": "The host toolchain for cargo test and IDL builds. On-chain builds use the Rust bundled in platform-tools."
+    },
+    "solana": {
+      "pinned": "4.2.2",
+      "knownGood": [
+        "4.1.2",
+        "4.2.2"
+      ],
+      "latestLane": "4.4.2",
+      "never": [
+        "4.5.0-rc.1"
+      ],
+      "notes": "Anchor 1.2.x recommends and CI-tests 4.1.2. The maintainer machine verified 4.2.2. 4.4.2 (2026-11-27) is too new for the pinned lane. Install from the official Anza release, never Homebrew (Homebrew's solana lacks cargo-build-sbf)."
+    },
+    "platformTools": {
+      "expected": "v1.57",
+      "targetName": "sbpf",
+      "notes": "Anchor 1.2.2 builds with platform-tools v1.57 and SBPF v3. Older docs say 'sbf'; v1.57 renamed the target to 'sbpf'."
+    },
+    "anchor": {
+      "pinned": "1.2.2",
+      "next": "2.0.0-rc.4",
+      "repo": "https://github.com/otter-sec/anchor",
+      "env": {
+        "NO_DNA": "1"
+      },
+      "notes": "Anchor 1.x defaults to Surfpool for anchor test/localnet and to LiteSVM test templates. Set NO_DNA=1 whenever an agent or CI runs the Anchor CLI. Anchor 2.0 stays in the next lane until it is stable for one minor release."
+    },
+    "surfpool": {
+      "pinned": "1.8.0",
+      "repo": "https://github.com/solana-foundation/surfpool",
+      "requiredFlags": [
+        "--offline",
+        "--no-tui",
+        "--port",
+        "--ws-port"
+      ],
+      "notes": "Plain 'surfpool start' forks mainnet and reports mainnet's genesis hash. Local play must always pass --offline, which reports a fresh random genesis hash on every start."
+    }
+  },
+  "crates": {
+    "anchor-lang": "1.2.2",
+    "litesvm": "0.15.0",
+    "solana-message": "4",
+    "solana-transaction": "4",
+    "solana-signer": "3",
+    "solana-keypair": "3"
+  },
+  "npm": {
+    "@solana/kit": "8.6.0",
+    "@solana/kit-plugin-rpc": "0.23.0",
+    "@solana/kit-plugin-signer": "0.23.0",
+    "@solana/kit-plugin-wallet": "0.23.0",
+    "@solana/kit-plugin-litesvm": "0.23.0",
+    "@solana/kit-plugin-instruction-plan": "0.23.0",
+    "litesvm": "1.6.2",
+    "codama": "1.11.0",
+    "@codama/cli": "1.6.3",
+    "@codama/nodes-from-anchor": "1.5.6",
+    "@codama/renderers-js": "2.9.0",
+    "phaser": "4.2.1",
+    "vite": "8.3.8",
+    "vitest": "5.1.0",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2"
+  },
+  "npmNotes": {
+    "@codama/renderers-js": "2.9.1 (2026-11-20) is newer but under the 14-day rule. 2.x config: { generatedFolder, kitImportStrategy, syncPackageJson: false }.",
+    "typescript": "7.0 is the native compiler. If a template's type check breaks on it, fall back to 6.0.3 and record the reason here.",
+    "clientRule": "Client code uses Codama kit clients through the template kernel only. No @solana/web3.js v1 and no @anchor-lang/core 1.x (it depends on web3.js ^1.69)."
+  },
+  "transactions": {
+    "send": "v0",
+    "read": {
+      "maxSupportedTransactionVersion": 1
+    },
+    "notes": "Templates set message version 0 explicitly until the wallets we test sign v1. v1 transactions (live since 2026-09-15) need kit 8.0.0+ or web3.js 3.0.2+, have no address lookup tables, ignore ComputeBudget instructions and default their compute limit to 0 unless set in the message config."
+  },
+  "clusters": {
+    "mainnet": {
+      "genesisHash": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+      "publicRpc": "https://api.mainnet-beta.solana.com",
+      "knownRpcHostPatterns": [
+        "mainnet",
+        "api.mainnet-beta.solana.com",
+        "mainnet.helius-rpc.com",
+        "solana-mainnet",
+        "rpc.ankr.com/solana",
+        "quiknode.pro"
+      ]
+    },
+    "devnet": {
+      "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+      "publicRpc": "https://api.devnet.solana.com",
+      "knownRpcHostPatterns": [
+        "devnet",
+        "api.devnet.solana.com",
+        "devnet.helius-rpc.com"
+      ]
+    },
+    "testnet": {
+      "genesisHash": "4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY",
+      "publicRpc": "https://api.testnet.solana.com",
+      "knownRpcHostPatterns": [
+        "testnet",
+        "api.testnet.solana.com"
+      ]
+    },
+    "local": {
+      "genesisHash": null,
+      "publicRpc": "http://127.0.0.1:8899",
+      "knownRpcHostPatterns": [
+        "127.0.0.1",
+        "localhost",
+        "[::1]",
+        "0.0.0.0"
+      ]
+    },
+    "verified": "All three genesis hashes were read live with getGenesisHash on 2026-11-29."
+  },
+  "faucet": {
+    "neverAutomate": [
+      "faucet.solana.com"
+    ],
+    "why": "faucet.solana.com says 'AI agents should not use this faucet' (checked 2026-11-29).",
+    "allowedRoutes": [
+      "local chain airdrop (unlimited, fake SOL)",
+      "one devnet requestAirdrop over RPC, with backoff",
+      "devnet-pow, after asking before the first download (needs cargo)",
+      "the human opens the web faucet in their own browser"
+    ]
+  },
+  "agentMarkers": [
+    "CLAUDECODE",
+    "AI_AGENT"
+  ],
+  "agentMarkersNote": "Both are set in Claude Code 2.1.283's Bash shell (checked 2026-11-29). Scripts that must only run for a human also require a TTY. Neither check is a barrier; both are seatbelts.",
+  "vendorSkills": [
+    {
+      "name": "solana-dev-skill",
+      "repo": "solana-foundation/solana-dev-skill",
+      "version": "2.8.0",
+      "covers": "kit 8, Anchor 1.2, Pinocchio, Codama, Surfpool/LiteSVM/Mollusk, security review, Kora, web3.js v3, v1 transactions"
+    },
+    {
+      "name": "magicblock-dev-skill",
+      "repo": "magicblock-labs/magicblock-dev-skill",
+      "version": "0.5.1",
+      "covers": "Ephemeral Rollups, session keys, VRF, Magic Router"
+    },
+    {
+      "name": "metaplex skill",
+      "repo": "metaplex-foundation/skill",
+      "version": null,
+      "covers": "Core, Bubblegum, Candy Machine, Umi"
+    },
+    {
+      "name": "solana-mobile-skills",
+      "repo": "solana-mobile/solana-mobile-skills",
+      "version": null,
+      "covers": "Mobile Wallet Adapter, Seeker, Solana dApp Store"
+    },
+    {
+      "name": "godot-solana-sdk SKILL.md",
+      "repo": "Virus-Axel/godot-solana-sdk",
+      "version": "2.0.0-rc.1",
+      "covers": "Godot 4 native builds (release candidate)"
+    },
+    {
+      "name": "helius plugin",
+      "repo": "helius-labs (Claude plugin marketplace)",
+      "version": null,
+      "covers": "RPC, DAS, webhooks, priority fees; its MCP has write tools that move funds"
+    }
+  ],
+  "profiles": {
+    "magicblock": {
+      "status": "guidance only in this package; no template yet",
+      "line": "0.18.0",
+      "packages": {
+        "rust": "ephemeral-rollups-sdk = \"=0.18.0\"",
+        "npm": "@magicblock-labs/ephemeral-rollups-kit@0.18.0"
+      },
+      "validators": {
+        "devnet": "2.0.5",
+        "mainnet": "1.1.1",
+        "checked": "2026-11-29"
+      },
+      "notes": "0.18.x supports validator v1 and v2, so one pinned line works on both clusters until mainnet rollups run 2.x. npm 'latest' and an unpinned cargo add both resolve to 0.20, which needs validator 2.0 and whose #[vrf] macro does not compile. @magicblock-labs/ephemeral-rollups-sdk on npm is the web3.js v1 client: do not use it in kit projects. Fees (2026-11-29): 0 per rollup transaction, 0.003 SOL per delegation session, 0.001 SOL per commit after the first; without a delegated fee payer commits stop at 10."
+    },
+    "kora": {
+      "status": "later",
+      "version": "3.0.0",
+      "npm": "@solana/kora@0.3.0",
+      "notes": "Released 2026-11-25 with breaking config changes. Wait for the 14-day rule and migrate the config."
+    },
+    "embeddedWallets": {
+      "status": "later",
+      "candidates": [
+        "@privy-io/react-auth (kit peers)",
+        "@phantom/react-sdk 2.0.x (React 19.0.1+, Phantom Portal app ID for Google/Apple)"
+      ],
+      "web3jsV1Only": [
+        "@getpara/react-sdk",
+        "@dynamic-labs/solana",
+        "@crossmint/wallets-sdk"
+      ]
+    },
+    "metaplex": {
+      "status": "later",
+      "notes": "Core's JS SDK is Umi-only (@metaplex-foundation/mpl-core 1.10.x). mpl-token-metadata-kit is built on kit 6, not kit 8. Bubblegum v2 cNFTs were display-only in major wallets and not on Magic Eden or Tensor (Metaplex page, June 2026): recheck before promising trading."
+    }
+  },
+  "avoid": [
+    {
+      "name": "@solana/web3.js@1.x in new client code",
+      "why": "Maintenance only (critical fixes). Use @solana/kit."
+    },
+    {
+      "name": "@anchor-lang/core@1.x in client code",
+      "why": "Depends on @solana/web3.js ^1.69. Use a Codama kit client."
+    },
+    {
+      "name": "@coral-xyz/anchor",
+      "why": "Renamed to @anchor-lang/core in Anchor 1.0; still web3.js v1."
+    },
+    {
+      "name": "solana-bankrun",
+      "why": "Deprecated in favour of LiteSVM. npm shows no deprecation warning."
+    },
+    {
+      "name": "@solana/kit-plugin-payer",
+      "why": "Deprecated at 0.15.1. Use @solana/kit-plugin-signer."
+    },
+    {
+      "name": "@solana/kit-plugin-airdrop",
+      "why": "Deprecated at 0.15.1. Use rpcAirdrop or litesvmAirdrop."
+    },
+    {
+      "name": "@solana/kit-plugins",
+      "why": "Deprecated umbrella package at 0.15.1. Install the individual plugins."
+    },
+    {
+      "name": "framework-kit (@solana/client, @solana/react-hooks)",
+      "why": "Its README says it is no longer maintained."
+    },
+    {
+      "name": "BOLT ECS (bolt-lang, bolt-cli, @magicblock-labs/bolt-sdk)",
+      "why": "Officially deprecated since 2026-05-28; 0.2.5 and 0.2.6 were yanked."
+    },
+    {
+      "name": "@magicblock-labs/gum-react-sdk",
+      "why": "web3.js v1, Anchor 0.30, React 18 peer; its hooks create V1 session tokens that anyone can revoke."
+    },
+    {
+      "name": "@magicblock-labs/ephemeral-rollups-sdk (npm)",
+      "why": "The web3.js v1 client. Use @magicblock-labs/ephemeral-rollups-kit."
+    },
+    {
+      "name": "Octane",
+      "why": "Its repository returns 404. Kora is the maintained fee payer."
+    },
+    {
+      "name": "create-solana-dapp at runtime",
+      "why": "It fetches templates from a moving branch at run time, and none of its templates is a game."
+    },
+    {
+      "name": "Homebrew solana",
+      "why": "Ships without cargo-build-sbf."
+    },
+    {
+      "name": "gill",
+      "why": "Reported stalled (inference, not verified). Prefer @solana/kit directly."
+    }
+  ],
+  "knownCompromised": [
+    {
+      "package": "@solana/web3.js",
+      "versions": [
+        "1.95.6",
+        "1.95.7"
+      ],
+      "why": "December 2024 releases that stole private keys."
+    }
+  ],
+  "legacyIsolated": [],
+  "traps": [
+    {
+      "id": "brew-solana",
+      "detect": "solana is installed from Homebrew, or cargo-build-sbf is missing",
+      "fix": "Install the official Anza release for the pinned version; remove the Homebrew formula from PATH."
+    },
+    {
+      "id": "stable-rust-1-79",
+      "detect": "the 'stable' installer gave a toolchain that cannot parse edition2024 (Rust older than 1.85)",
+      "fix": "Install the pinned Solana release; it bundles platform-tools with a current Rust."
+    },
+    {
+      "id": "sbf-sbpf-rename",
+      "detect": "error mentions target 'sbf-solana-solana' or 'sbpf' not found",
+      "fix": "Use the pinned Anchor and Solana pair; platform-tools v1.57 renamed the target to sbpf."
+    },
+    {
+      "id": "anchor-toolchain-404",
+      "detect": "anchor build tries to download a Solana installer and gets HTTP 404",
+      "fix": "Remove solana_version from Anchor.toml [toolchain] and install the pinned Solana release yourself."
+    }
+  ],
+  "timeFacts": [
+    {
+      "fact": "slot time target",
+      "value": "200 ms since 2026-10-09 (measured ~213 ms on 2026-11-28/29)",
+      "readLive": "getRecentPerformanceSamples",
+      "source": "solana.com upgrades: reduced slot times; SIMD-0525",
+      "checked": "2026-11-29"
+    },
+    {
+      "fact": "finality",
+      "value": "Alpenglow live since 2026-10-21; ~150 ms is a design target; an independent sample measured a ~404 ms median",
+      "readLive": "measure in the game",
+      "source": "solana.com upgrades: Alpenglow; SIMD-0384; crypto.news",
+      "checked": "2026-11-29"
+    },
+    {
+      "fact": "blockhash lifetime",
+      "value": "150 blocks (~30-32 s at current slot times)",
+      "readLive": "lastValidBlockHeight from getLatestBlockhash",
+      "source": "Solana docs: transaction pipeline",
+      "checked": "2026-11-29"
+    },
+    {
+      "fact": "base fee",
+      "value": "5,000 lamports per signature",
+      "readLive": "getFeeForMessage",
+      "source": "Solana docs: fee structure",
+      "checked": "2026-11-29"
+    },
+    {
+      "fact": "rent",
+      "value": "(128 + data bytes) x 5,080 lamports since 2026-09-11; empty account 650,240 lamports",
+      "readLive": "getMinimumBalanceForRentExemption",
+      "source": "SIMD-0194, SIMD-0437",
+      "checked": "2026-11-29"
+    }
+  ]
+}

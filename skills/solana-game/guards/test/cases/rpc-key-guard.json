@@ -1,0 +1,16 @@
+{
+  "guard": "rpc-key-guard",
+  "cases": [
+    { "name": "denies a keyed RPC URL in a VITE_ variable", "tool": "Write", "toolInput": { "file_path": "{{game}}/.env", "content": "VITE_RPC_URL={{keyedurl:mainnet}}\n" }, "expect": "deny", "includes": "VITE_RPC_URL" },
+    { "name": "denies a keyed RPC URL in client source", "tool": "Write", "toolInput": { "file_path": "{{game}}/src/kernel/rpc.ts", "content": "export const RPC = '{{keyedurl:devnet}}';\n" }, "expect": "deny", "includes": "client code" },
+    { "name": "denies a keyed RPC URL added by Edit", "tool": "Edit", "toolInput": { "file_path": "{{game}}/src/main.ts", "old_string": "console.log(\"hello\");", "new_string": "fetch('{{keyedurl:mainnet}}');" }, "expect": "deny" },
+    { "name": "denies a keyed RPC URL written into public/ by a heredoc", "bash": "cat > public/config.json <<EOF\n{ \"rpc\": \"{{keyedurl:mainnet}}\" }\nEOF", "expect": "deny" },
+    { "name": "denies echo of a NEXT_PUBLIC_ keyed URL into .env (anywhere)", "fixture": "plain", "bash": "echo \"NEXT_PUBLIC_RPC={{keyedurl:mainnet}}\" >> .env", "expect": "deny" },
+    { "name": "denies a public env var with a keyed URL set through an MCP tool", "tool": "mcp__plugin_vercel_vercel__create_project_env", "toolInput": { "projectId": "prj_test", "key": "NEXT_PUBLIC_RPC_URL", "value": "{{keyedurl:mainnet}}", "target": ["production"] }, "expect": "deny" },
+    { "name": "allows a keyed URL in a non-public server variable", "tool": "Write", "toolInput": { "file_path": "{{game}}/.env.local", "content": "RPC_URL={{keyedurl:mainnet}}\n" }, "expect": "allow" },
+    { "name": "allows a keyed URL in server code", "tool": "Write", "toolInput": { "file_path": "{{game}}/server/proxy.ts", "content": "const upstream = '{{keyedurl:mainnet}}';\n" }, "expect": "allow" },
+    { "name": "allows the public devnet RPC in client code", "tool": "Write", "toolInput": { "file_path": "{{game}}/src/kernel/rpc.ts", "content": "export const RPC = 'https://api.devnet.solana.com';\n" }, "expect": "allow" },
+    { "name": "allows a URL whose key comes from an env variable", "tool": "Write", "toolInput": { "file_path": "{{game}}/src/kernel/rpc.ts", "content": "export const RPC = `https://devnet.helius-rpc.com/?api-key=${import.meta.env.KEY}`;\n" }, "expect": "allow" },
+    { "name": "allows a keyed URL in a project that is not a game (no public variable)", "fixture": "plain", "tool": "Write", "toolInput": { "file_path": "{{plain}}/src/server.ts", "content": "const u = '{{keyedurl:mainnet}}';\n" }, "expect": "allow" }
+  ]
+}

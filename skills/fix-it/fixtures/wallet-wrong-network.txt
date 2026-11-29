@@ -1,0 +1,1 @@
+WalletStandardError: The wallet account CXCWPXo9ajogrUnnii6vjnEGXMzL4LK38JwfSgf9Tafv does not support the chain `solana:devnet`

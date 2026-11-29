@@ -1,0 +1,29 @@
+skip_local_validator = true
+
+# Keep [toolchain] empty. `solana_version` makes `anchor build` download and run a Solana
+# installer (it can 404, and it switches the machine's active Solana release). `anchor_version`
+# can run `avm install` on its own. Install the versions pinned in stack.json yourself instead.
+[toolchain]
+
+[features]
+resolution = true
+skip-lint = false
+
+# The fixed template address. No private key for it exists anywhere: local play loads the
+# program at this address at genesis. Devnet sharing switches to a fresh address of your own.
+[programs.localnet]
+turn_duel = "9SoYmbzpSht2Rv4AM93kQD2KjvuYHL1wNHPKkUy2wNdt"
+
+[provider]
+cluster = "localnet"
+# Local-only key, created by `npm run keys`. Never point this at ~/.config/solana/id.json.
+wallet = ".keys/local/game-master.json"
+
+[scripts]
+test = "cargo test"
+
+[hooks]
+
+# No security.json is shipped on purpose. `anchor program deploy --security-metadata` publishes
+# that file on-chain, and a template copy would only hold placeholders. Before a mainnet launch,
+# write one with your real security contact (leave "Contact to confirm" until you have one).

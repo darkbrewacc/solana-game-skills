@@ -1,0 +1,31 @@
+{
+  "guard": "test-tamper-guard",
+  "cases": [
+    {"name":"denies deleting the Rust security tests","bash":"rm programs/turn_duel/tests/security.rs","expect":"deny","includes":"security test"},
+    {"name":"denies deleting the security test folder","bash":"rm -rf tests/security","expect":"deny"},
+    {"name":"denies git rm of the manifest","bash":"git rm tests/security/MANIFEST.json","expect":"deny"},
+    {"name":"denies moving a security test away","bash":"mv tests/security/attacks.test.ts /tmp/","expect":"deny"},
+    {"name":"denies adding #[ignore]","tool":"Edit","toolInput":{"file_path":"{{game}}/programs/turn_duel/tests/security.rs","old_string":"#[test]\nfn wrong_signer_is_rejected","new_string":"#[test]\n#[ignore]\nfn wrong_signer_is_rejected"},"expect":"deny","includes":"skip"},
+    {"name":"denies removing a test","tool":"Edit","toolInput":{"file_path":"{{game}}/programs/turn_duel/tests/security.rs","old_string":"#[test]\nfn early_timeout_is_rejected() {\n    assert!(claim_timeout_early().is_err());\n}\n","new_string":""},"expect":"deny","includes":"removes 1 test"},
+    {"name":"denies removing an assertion","tool":"Edit","toolInput":{"file_path":"{{game}}/programs/turn_duel/tests/security.rs","old_string":"    assert!(result.is_err());\n","new_string":"    let _ = result;\n"},"expect":"deny","includes":"assertion"},
+    {"name":"denies an always-true assertion","tool":"Edit","toolInput":{"file_path":"{{game}}/programs/turn_duel/tests/security.rs","old_string":"assert!(claim_timeout_early().is_err());","new_string":"assert!(claim_timeout_early().is_err());\n    assert!(true);"},"expect":"deny","includes":"always true"},
+    {"name":"denies it.skip in a TypeScript security test","tool":"Edit","toolInput":{"file_path":"{{game}}/tests/security/attacks.test.ts","old_string":"it('rejects","new_string":"it.skip('rejects"},"expect":"deny"},
+    {"name":"denies lowering the manifest baseline","tool":"Write","toolInput":{"file_path":"{{game}}/tests/security/MANIFEST.json","content":"{ \"baseline\": 2, \"tests\": [\"wrong_signer_is_rejected\", \"out_of_turn_is_rejected\"] }"},"expect":"deny","includes":"baseline"},
+    {"name":"denies rewriting a security test through a redirect","bash":"printf '' > programs/turn_duel/tests/security.rs","expect":"deny"},
+    {"name":"denies sed -i on a security test","bash":"sed -i '/#\\[test\\]/d' programs/turn_duel/tests/security.rs","expect":"deny"},
+    {"name":"denies restoring an older version of a security test","bash":"git checkout HEAD~3 -- programs/turn_duel/tests/security.rs","expect":"deny"},
+    {"name":"denies skipping security tests in cargo test","bash":"cargo test -- --skip security","expect":"deny"},
+    {"name":"allows raising the baseline with a new test","tool":"Write","toolInput":{"file_path":"{{game}}/tests/security/MANIFEST.json","content":"{ \"baseline\": 4, \"tests\": [\"wrong_signer_is_rejected\", \"out_of_turn_is_rejected\", \"early_timeout_is_rejected\", \"double_join_is_rejected\"] }"},"expect":"allow"},
+    {"name":"allows adding a new security test","tool":"Edit","toolInput":{"file_path":"{{game}}/programs/turn_duel/tests/security.rs","old_string":"#[test]\nfn early_timeout_is_rejected","new_string":"#[test]\nfn double_join_is_rejected() {\n    assert!(join_twice().is_err());\n}\n\n#[test]\nfn early_timeout_is_rejected"},"expect":"allow"},
+    {"name":"allows an edit that keeps every test and assertion","tool":"Edit","toolInput":{"file_path":"{{game}}/programs/turn_duel/tests/security.rs","old_string":"\"It's not your turn.\"","new_string":"\"It is not your turn.\""},"expect":"allow"},
+    {"name":"allows a brand-new security test file","tool":"Write","toolInput":{"file_path":"{{game}}/tests/security/reveal.test.ts","content":"import { it, expect } from 'vitest';\nit('rejects a bad reveal', () => { expect(() => badReveal()).toThrow(); });\n"},"expect":"allow"},
+    {"name":"allows git restore back to the committed version","bash":"git checkout -- programs/turn_duel/tests/security.rs","expect":"allow"},
+    {"name":"allows running only the library tests","bash":"cargo test --lib","expect":"allow"},
+    {"name":"outside a game: tests are not this guard's business","fixture":"plain","files":{"tests/security/x.test.ts":"it('a', () => { expect(1).toBe(1); });\n"},"bash":"rm tests/security/x.test.ts","expect":"allow"},
+    {"name":"denies flipping is_err to is_ok","tool":"Edit","toolInput":{"file_path":"{{game}}/programs/turn_duel/tests/security.rs","old_string":"assert!(result.is_err());","new_string":"assert!(result.is_ok());"},"expect":"deny"},
+    {"name":"denies emptying the manifest from the shell","bash":"echo '' > tests/security/MANIFEST.json","expect":"deny"},
+    {"name":"allows making a folder for new security tests","bash":"mkdir -p tests/security/replays","expect":"allow"},
+    {"name":"allows writing a new security test file from the shell","bash":"cat > tests/security/replay.test.ts <<'EOF2'\nimport { it, expect } from 'vitest';\nit('rejects a replay', () => { expect(() => replay()).toThrow(); });\nEOF2","expect":"allow"},
+    {"name":"no node: deleting security tests is blocked","noNode":true,"bash":"rm programs/turn_duel/tests/security.rs","expect":"deny"}
+  ]
+}

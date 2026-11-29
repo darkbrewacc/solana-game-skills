@@ -1,0 +1,30 @@
+# build output and dependencies
+target/
+node_modules/
+dist/
+*.tsbuildinfo
+**/*.rs.bk
+
+# local chains and tool state
+test-ledger/
+.surfpool/
+.anchor/
+
+# keys and secrets: never commit these
+.keys/
+.env
+.env.*
+!.env.example
+
+# per-run files written by the game scripts
+.solana-game/run.json
+.solana-game/last-check.json
+public/chain.local.json
+
+# OS
+.DS_Store
+
+# game state written by the scripts
+.solana-game/logs/
+.solana-game/test-ledger/
+public/chain.devnet.json.bak

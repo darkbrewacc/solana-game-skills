@@ -1,0 +1,16 @@
+{
+  "guard": "done-guard",
+  "cases": [
+    { "name": "does nothing outside a game", "fixture": "plain", "event": "Stop", "expect": "silent" },
+    { "name": "blocks when watched code changed since the last passing check", "files": { ".solana-game/last-check.json": "{ \"ok\": true, \"mode\": \"quick\", \"at\": \"2026-11-29T10:00:00Z\", \"watchedHash\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"stack\": \"2026.11\", \"failures\": [] }" }, "event": "Stop", "expect": "stop-block", "includes": "npm run check -- --quick" },
+    { "name": "lets the turn end when Claude is already continuing (stop_hook_active)", "files": { ".solana-game/last-check.json": "{ \"ok\": true, \"mode\": \"quick\", \"at\": \"2026-11-29T10:00:00Z\", \"watchedHash\": \"00\", \"stack\": \"2026.11\", \"failures\": [] }" }, "event": "Stop", "extra": { "stop_hook_active": true }, "expect": "silent" },
+    { "name": "lets the turn end after a passing check on the current code", "files": { ".solana-game/last-check.json": "{ \"ok\": true, \"mode\": \"quick\", \"at\": \"2026-11-29T10:00:00Z\", \"watchedHash\": \"{{watchedHash}}\", \"stack\": \"2026.11\", \"failures\": [] }" }, "event": "Stop", "expect": "silent" },
+    { "name": "a passing full check counts too", "files": { ".solana-game/last-check.json": "{ \"ok\": true, \"mode\": \"full\", \"at\": \"2026-11-29T10:00:00Z\", \"watchedHash\": \"{{watchedHash}}\", \"stack\": \"2026.11\", \"failures\": [] }" }, "event": "Stop", "expect": "silent" },
+    { "name": "blocks once with the failures when the last check failed", "files": { ".solana-game/last-check.json": "{ \"ok\": false, \"mode\": \"quick\", \"at\": \"2026-11-29T10:00:00Z\", \"watchedHash\": \"{{watchedHash}}\", \"stack\": \"2026.11\", \"failures\": [\"The rules test for diagonal wins failed.\"] }" }, "event": "Stop", "expect": "stop-block", "includes": ["diagonal wins", "plainly"] },
+    { "name": "a readiness check does not count as a code check", "files": { ".solana-game/last-check.json": "{ \"ok\": true, \"mode\": \"readiness\", \"at\": \"2026-11-29T10:00:00Z\", \"watchedHash\": \"{{watchedHash}}\", \"stack\": \"2026.11\", \"failures\": [] }" }, "event": "Stop", "expect": "stop-block" },
+    { "name": "no check yet, but the code is what the game started with (kernelHash)", "files": { ".solana-game/lock.json": "{ \"stack\": \"2026.11\", \"template\": \"turn-duel\", \"kernelHash\": \"{{watchedHash}}\", \"guardsHash\": \"{{guardsHash}}\" }" }, "event": "Stop", "expect": "silent" },
+    { "name": "no check yet and the code matches the last commit", "git": ["init -q", "add -A", "commit -q -m base"], "event": "Stop", "expect": "silent" },
+    { "name": "no check yet and the kernel has uncommitted changes", "git": ["init -q", "add -A", "commit -q -m base"], "afterGit": { "src/kernel/index.ts": "export const changed = true;\n" }, "event": "Stop", "expect": "stop-block" },
+    { "name": "finds the game through CLAUDE_PROJECT_DIR", "cwd": "{{tmp}}", "env": { "CLAUDE_PROJECT_DIR": "{{game}}" }, "files": { ".solana-game/last-check.json": "{ \"ok\": true, \"mode\": \"quick\", \"at\": \"2026-11-29T10:00:00Z\", \"watchedHash\": \"00\", \"stack\": \"2026.11\", \"failures\": [] }" }, "event": "Stop", "expect": "stop-block" }
+  ]
+}

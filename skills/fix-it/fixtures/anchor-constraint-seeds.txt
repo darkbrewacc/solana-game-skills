@@ -1,0 +1,5 @@
+AnchorError caused by account: player_stats. Error Code: ConstraintSeeds. Error Number: 2006. Error Message: A seeds constraint was violated.
+Left:
+8dbjNRnbcazrobquxt9bLsnqYshdBTaLTEdNw57S3ur5
+Right:
+CkyAALsdP57YoXWmkCpifJfuYyNgdj8aT8TUDer8MdeD

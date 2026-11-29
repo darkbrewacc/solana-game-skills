@@ -1,0 +1,1624 @@
+{
+  "address": "9SoYmbzpSht2Rv4AM93kQD2KjvuYHL1wNHPKkUy2wNdt",
+  "metadata": {
+    "name": "turn_duel",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "turn-duel: a two-player grid game played fully on-chain"
+  },
+  "instructions": [
+    {
+      "name": "cancel_match",
+      "docs": [
+        "The creator cancels a match nobody has joined; the rent comes back."
+      ],
+      "discriminator": [
+        142,
+        136,
+        247,
+        45,
+        92,
+        112,
+        180,
+        83
+      ],
+      "accounts": [
+        {
+          "name": "player_x",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "match_account"
+          ]
+        },
+        {
+          "name": "match_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "match_account.config",
+                "account": "Match"
+              },
+              {
+                "kind": "account",
+                "path": "match_account.player_x",
+                "account": "Match"
+              },
+              {
+                "kind": "account",
+                "path": "match_account.match_id",
+                "account": "Match"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "claim_timeout",
+      "docs": [
+        "After a deadline passes, anyone can settle the match."
+      ],
+      "discriminator": [
+        130,
+        234,
+        45,
+        53,
+        120,
+        90,
+        86,
+        178
+      ],
+      "accounts": [
+        {
+          "name": "match_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "match_account.config",
+                "account": "Match"
+              },
+              {
+                "kind": "account",
+                "path": "match_account.player_x",
+                "account": "Match"
+              },
+              {
+                "kind": "account",
+                "path": "match_account.match_id",
+                "account": "Match"
+              }
+            ]
+          }
+        },
+        {
+          "name": "stats_x",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  121,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "match_account.config",
+                "account": "Match"
+              },
+              {
+                "kind": "account",
+                "path": "match_account.player_x",
+                "account": "Match"
+              }
+            ]
+          }
+        },
+        {
+          "name": "stats_o",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  121,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "match_account.config",
+                "account": "Match"
+              },
+              {
+                "kind": "account",
+                "path": "match_account.player_o",
+                "account": "Match"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "close_match",
+      "docs": [
+        "Anyone closes a finished match; the rent goes back to the creator."
+      ],
+      "discriminator": [
+        79,
+        174,
+        36,
+        80,
+        233,
+        185,
+        176,
+        239
+      ],
+      "accounts": [
+        {
+          "name": "match_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "match_account.config",
+                "account": "Match"
+              },
+              {
+                "kind": "account",
+                "path": "match_account.player_x",
+                "account": "Match"
+              },
+              {
+                "kind": "account",
+                "path": "match_account.match_id",
+                "account": "Match"
+              }
+            ]
+          }
+        },
+        {
+          "name": "player_x",
+          "docs": [
+            "The match creator, who paid the rent and gets it back."
+          ],
+          "writable": true,
+          "relations": [
+            "match_account"
+          ]
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "create_match",
+      "docs": [
+        "Player X opens a match and waits for an opponent."
+      ],
+      "discriminator": [
+        107,
+        2,
+        184,
+        145,
+        70,
+        142,
+        17,
+        165
+      ],
+      "accounts": [
+        {
+          "name": "player_x",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config.authority",
+                "account": "GameConfig"
+              },
+              {
+                "kind": "account",
+                "path": "config.slug",
+                "account": "GameConfig"
+              }
+            ]
+          }
+        },
+        {
+          "name": "stats_x",
+          "docs": [
+            "X must have registered in this game first."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  121,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config"
+              },
+              {
+                "kind": "account",
+                "path": "player_x"
+              }
+            ]
+          }
+        },
+        {
+          "name": "match_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config"
+              },
+              {
+                "kind": "account",
+                "path": "player_x"
+              },
+              {
+                "kind": "arg",
+                "path": "match_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "match_id",
+          "type": "u64"
+        },
+        {
+          "name": "commitment",
+          "type": {
+            "option": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "init_config",
+      "docs": [
+        "Creates a game's settings account. The signer becomes its authority."
+      ],
+      "discriminator": [
+        23,
+        235,
+        115,
+        232,
+        168,
+        96,
+        1,
+        231
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "authority"
+              },
+              {
+                "kind": "arg",
+                "path": "slug"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "slug",
+          "type": "string"
+        },
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "ConfigParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "join_match",
+      "docs": [
+        "Player O joins an open match."
+      ],
+      "discriminator": [
+        244,
+        8,
+        47,
+        130,
+        192,
+        59,
+        179,
+        44
+      ],
+      "accounts": [
+        {
+          "name": "player_o",
+          "signer": true
+        },
+        {
+          "name": "match_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "match_account.config",
+                "account": "Match"
+              },
+              {
+                "kind": "account",
+                "path": "match_account.player_x",
+                "account": "Match"
+              },
+              {
+                "kind": "account",
+                "path": "match_account.match_id",
+                "account": "Match"
+              }
+            ]
+          }
+        },
+        {
+          "name": "stats_o",
+          "docs": [
+            "O must have registered in the same game."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  121,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "match_account.config",
+                "account": "Match"
+              },
+              {
+                "kind": "account",
+                "path": "player_o"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "commitment",
+          "type": {
+            "option": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "play",
+      "docs": [
+        "The player whose turn it is places a piece on (x, y)."
+      ],
+      "discriminator": [
+        213,
+        157,
+        193,
+        142,
+        228,
+        56,
+        248,
+        150
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "signer": true
+        },
+        {
+          "name": "match_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "match_account.config",
+                "account": "Match"
+              },
+              {
+                "kind": "account",
+                "path": "match_account.player_x",
+                "account": "Match"
+              },
+              {
+                "kind": "account",
+                "path": "match_account.match_id",
+                "account": "Match"
+              }
+            ]
+          }
+        },
+        {
+          "name": "stats_x",
+          "docs": [
+            "Both players' stats are passed and checked by seeds on every move."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  121,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "match_account.config",
+                "account": "Match"
+              },
+              {
+                "kind": "account",
+                "path": "match_account.player_x",
+                "account": "Match"
+              }
+            ]
+          }
+        },
+        {
+          "name": "stats_o",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  121,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "match_account.config",
+                "account": "Match"
+              },
+              {
+                "kind": "account",
+                "path": "match_account.player_o",
+                "account": "Match"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "x",
+          "type": "u8"
+        },
+        {
+          "name": "y",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "register_player",
+      "docs": [
+        "Creates the signer's stats account for this game. Needed before creating or joining."
+      ],
+      "discriminator": [
+        242,
+        146,
+        194,
+        234,
+        234,
+        145,
+        228,
+        42
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config.authority",
+                "account": "GameConfig"
+              },
+              {
+                "kind": "account",
+                "path": "config.slug",
+                "account": "GameConfig"
+              }
+            ]
+          }
+        },
+        {
+          "name": "stats",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  121,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config"
+              },
+              {
+                "kind": "account",
+                "path": "player"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "resign",
+      "docs": [
+        "A player gives up; the other player wins."
+      ],
+      "discriminator": [
+        177,
+        177,
+        153,
+        96,
+        88,
+        149,
+        206,
+        225
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "signer": true
+        },
+        {
+          "name": "match_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "match_account.config",
+                "account": "Match"
+              },
+              {
+                "kind": "account",
+                "path": "match_account.player_x",
+                "account": "Match"
+              },
+              {
+                "kind": "account",
+                "path": "match_account.match_id",
+                "account": "Match"
+              }
+            ]
+          }
+        },
+        {
+          "name": "stats_x",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  121,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "match_account.config",
+                "account": "Match"
+              },
+              {
+                "kind": "account",
+                "path": "match_account.player_x",
+                "account": "Match"
+              }
+            ]
+          }
+        },
+        {
+          "name": "stats_o",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  121,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "match_account.config",
+                "account": "Match"
+              },
+              {
+                "kind": "account",
+                "path": "match_account.player_o",
+                "account": "Match"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "reveal",
+      "docs": [
+        "Coin flip: a player reveals the secret behind their commitment."
+      ],
+      "discriminator": [
+        9,
+        35,
+        59,
+        190,
+        167,
+        249,
+        76,
+        115
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "signer": true
+        },
+        {
+          "name": "match_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "match_account.config",
+                "account": "Match"
+              },
+              {
+                "kind": "account",
+                "path": "match_account.player_x",
+                "account": "Match"
+              },
+              {
+                "kind": "account",
+                "path": "match_account.match_id",
+                "account": "Match"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "secret",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "set_paused",
+      "docs": [
+        "Pauses or resumes new matches (authority only)."
+      ],
+      "discriminator": [
+        91,
+        60,
+        125,
+        192,
+        176,
+        225,
+        166,
+        218
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config.authority",
+                "account": "GameConfig"
+              },
+              {
+                "kind": "account",
+                "path": "config.slug",
+                "account": "GameConfig"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "paused",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "update_config",
+      "docs": [
+        "Changes the settings for new matches (authority only)."
+      ],
+      "discriminator": [
+        29,
+        158,
+        252,
+        191,
+        10,
+        83,
+        219,
+        99
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config.authority",
+                "account": "GameConfig"
+              },
+              {
+                "kind": "account",
+                "path": "config.slug",
+                "account": "GameConfig"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "ConfigParams"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "GameConfig",
+      "discriminator": [
+        45,
+        146,
+        146,
+        33,
+        170,
+        69,
+        96,
+        133
+      ]
+    },
+    {
+      "name": "Match",
+      "discriminator": [
+        236,
+        63,
+        169,
+        38,
+        15,
+        56,
+        196,
+        162
+      ]
+    },
+    {
+      "name": "PlayerStats",
+      "discriminator": [
+        169,
+        146,
+        242,
+        176,
+        102,
+        118,
+        231,
+        172
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "NotYourTurn",
+      "msg": "It's not your turn."
+    },
+    {
+      "code": 6001,
+      "name": "CellTaken",
+      "msg": "That square is already taken."
+    },
+    {
+      "code": 6002,
+      "name": "OffBoard",
+      "msg": "That square is off the board."
+    },
+    {
+      "code": 6003,
+      "name": "TurnExpired",
+      "msg": "Your turn timer ran out. The other player can claim the win."
+    },
+    {
+      "code": 6004,
+      "name": "NotWaiting",
+      "msg": "This match isn't waiting for a player."
+    },
+    {
+      "code": 6005,
+      "name": "OwnMatch",
+      "msg": "You can't join your own match."
+    },
+    {
+      "code": 6006,
+      "name": "DeadlineNotReached",
+      "msg": "The timer hasn't run out yet."
+    },
+    {
+      "code": 6007,
+      "name": "BadReveal",
+      "msg": "That secret doesn't match your commitment."
+    },
+    {
+      "code": 6008,
+      "name": "AlreadyRevealed",
+      "msg": "You already revealed your secret."
+    },
+    {
+      "code": 6009,
+      "name": "CommitmentRequired",
+      "msg": "This match uses a coin flip, so you need to send a commitment."
+    },
+    {
+      "code": 6010,
+      "name": "CommitmentNotAllowed",
+      "msg": "This match doesn't use a coin flip, so leave the commitment out."
+    },
+    {
+      "code": 6011,
+      "name": "BadSettings",
+      "msg": "Those board settings are out of range."
+    },
+    {
+      "code": 6012,
+      "name": "Paused",
+      "msg": "New matches are paused."
+    },
+    {
+      "code": 6013,
+      "name": "MatchNotOver",
+      "msg": "This match isn't finished yet."
+    },
+    {
+      "code": 6014,
+      "name": "NotAPlayer",
+      "msg": "You're not a player in this match."
+    },
+    {
+      "code": 6015,
+      "name": "BadSlug",
+      "msg": "The game's short name (slug) must be 1 to 32 bytes long."
+    },
+    {
+      "code": 6016,
+      "name": "BadTimer",
+      "msg": "Turn and reveal timers must be 15 to 3,600 seconds."
+    },
+    {
+      "code": 6017,
+      "name": "NotAuthority",
+      "msg": "Only the game's owner can change its settings."
+    },
+    {
+      "code": 6018,
+      "name": "NotCreator",
+      "msg": "Only the player who created this match can cancel it."
+    },
+    {
+      "code": 6019,
+      "name": "MatchNotActive",
+      "msg": "This match isn't being played right now."
+    },
+    {
+      "code": 6020,
+      "name": "NotRevealing",
+      "msg": "This match isn't waiting for secrets."
+    },
+    {
+      "code": 6021,
+      "name": "RevealExpired",
+      "msg": "The time to reveal your secret ran out."
+    }
+  ],
+  "types": [
+    {
+      "name": "ConfigParams",
+      "docs": [
+        "The settings `init_config` and `update_config` take."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "board_w",
+            "docs": [
+              "5 to 8."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "board_h",
+            "docs": [
+              "5 to 8."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "win_len",
+            "docs": [
+              "3 to 6, and never longer than the larger side."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "turn_seconds",
+            "docs": [
+              "15 to 3,600 seconds."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "reveal_seconds",
+            "docs": [
+              "15 to 3,600 seconds."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "coin_flip",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GameConfig",
+      "docs": [
+        "One game's settings. Seeds: `[\"config\", authority, slug]`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "docs": [
+              "The only key that can change settings or pause new matches."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "slug",
+            "docs": [
+              "Short id for this game, 1 to 32 bytes. Part of the address, so it never changes."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "board_w",
+            "type": "u8"
+          },
+          {
+            "name": "board_h",
+            "type": "u8"
+          },
+          {
+            "name": "win_len",
+            "type": "u8"
+          },
+          {
+            "name": "turn_seconds",
+            "type": "u32"
+          },
+          {
+            "name": "reveal_seconds",
+            "type": "u32"
+          },
+          {
+            "name": "coin_flip",
+            "docs": [
+              "New matches start with a commit-reveal coin flip to pick who moves first."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "paused",
+            "docs": [
+              "While true, `create_match` fails. Matches already created carry on."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Match",
+      "docs": [
+        "One match. Seeds: `[\"match\", config, player_x, match_id as 8 little-endian bytes]`.",
+        "The board settings and timers are copied from the config at creation, so later config",
+        "changes never affect a running match."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "config",
+            "type": "pubkey"
+          },
+          {
+            "name": "match_id",
+            "type": "u64"
+          },
+          {
+            "name": "player_x",
+            "type": "pubkey"
+          },
+          {
+            "name": "player_o",
+            "docs": [
+              "`Pubkey::default()` until someone joins."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "board",
+            "docs": [
+              "0 empty, 1 X, 2 O. Square (x, y) is `board[y * board_w + x]`."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                64
+              ]
+            }
+          },
+          {
+            "name": "board_w",
+            "type": "u8"
+          },
+          {
+            "name": "board_h",
+            "type": "u8"
+          },
+          {
+            "name": "win_len",
+            "type": "u8"
+          },
+          {
+            "name": "turn_seconds",
+            "type": "u32"
+          },
+          {
+            "name": "reveal_seconds",
+            "type": "u32"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "MatchStatus"
+              }
+            }
+          },
+          {
+            "name": "turn",
+            "docs": [
+              "1 X, 2 O; `NO_TURN` (0) until the match is `Active`."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "move_count",
+            "type": "u16"
+          },
+          {
+            "name": "deadline",
+            "docs": [
+              "Unix time (seconds). The player on the clock must act by then (or reveal, in `Revealing`)."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "last_move",
+            "docs": [
+              "`[NO_MOVE, NO_MOVE]` until the first move."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                2
+              ]
+            }
+          },
+          {
+            "name": "commit_x",
+            "docs": [
+              "X's coin-flip commitment, or all zeros when the match has no coin flip."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "commit_o",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "secret_x",
+            "type": {
+              "option": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            }
+          },
+          {
+            "name": "secret_o",
+            "type": {
+              "option": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            }
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MatchStatus",
+      "docs": [
+        "Where a match stands."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "WaitingForOpponent"
+          },
+          {
+            "name": "Revealing"
+          },
+          {
+            "name": "Active"
+          },
+          {
+            "name": "XWon"
+          },
+          {
+            "name": "OWon"
+          },
+          {
+            "name": "Draw"
+          },
+          {
+            "name": "Cancelled"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PlayerStats",
+      "docs": [
+        "A player's record in one game. Seeds: `[\"player\", config, player]`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "config",
+            "type": "pubkey"
+          },
+          {
+            "name": "player",
+            "type": "pubkey"
+          },
+          {
+            "name": "wins",
+            "type": "u32"
+          },
+          {
+            "name": "losses",
+            "type": "u32"
+          },
+          {
+            "name": "draws",
+            "type": "u32"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    }
+  ],
+  "constants": [
+    {
+      "name": "CONFIG_SEED",
+      "docs": [
+        "Seed for a `GameConfig`: `[\"config\", authority, slug]`."
+      ],
+      "type": "bytes",
+      "value": "[99, 111, 110, 102, 105, 103]"
+    },
+    {
+      "name": "MATCH_CONFIG_OFFSET",
+      "docs": [
+        "Offset of `Match.config` (32 bytes)."
+      ],
+      "type": "u32",
+      "value": "8"
+    },
+    {
+      "name": "MATCH_PLAYER_O_OFFSET",
+      "docs": [
+        "Offset of `Match.player_o` (32 bytes)."
+      ],
+      "type": "u32",
+      "value": "80"
+    },
+    {
+      "name": "MATCH_PLAYER_X_OFFSET",
+      "docs": [
+        "Offset of `Match.player_x` (32 bytes)."
+      ],
+      "type": "u32",
+      "value": "48"
+    },
+    {
+      "name": "MATCH_SEED",
+      "docs": [
+        "Seed for a `Match`: `[\"match\", config, player_x, match_id as 8 little-endian bytes]`."
+      ],
+      "type": "bytes",
+      "value": "[109, 97, 116, 99, 104]"
+    },
+    {
+      "name": "MATCH_STATUS_OFFSET",
+      "docs": [
+        "Offset of `Match.status` (1 byte: 0 WaitingForOpponent, 1 Revealing, 2 Active, 3 XWon,",
+        "4 OWon, 5 Draw, 6 Cancelled)."
+      ],
+      "type": "u32",
+      "value": "187"
+    },
+    {
+      "name": "MAX_SLUG_LEN",
+      "docs": [
+        "Longest allowed slug, in bytes (a PDA seed can hold at most 32 bytes)."
+      ],
+      "type": "u8",
+      "value": "32"
+    },
+    {
+      "name": "NO_MOVE",
+      "docs": [
+        "`Match.last_move` holds `[NO_MOVE, NO_MOVE]` until the first piece is placed."
+      ],
+      "type": "u8",
+      "value": "255"
+    },
+    {
+      "name": "NO_TURN",
+      "docs": [
+        "`Match.turn` is `NO_TURN` until the match is `Active`; then it is 1 (X) or 2 (O)."
+      ],
+      "type": "u8",
+      "value": "0"
+    },
+    {
+      "name": "PLAYER_SEED",
+      "docs": [
+        "Seed for a `PlayerStats`: `[\"player\", config, player]`."
+      ],
+      "type": "bytes",
+      "value": "[112, 108, 97, 121, 101, 114]"
+    }
+  ]
+}

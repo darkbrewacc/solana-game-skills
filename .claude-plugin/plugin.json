@@ -1,0 +1,22 @@
+{
+  "name": "solana-games",
+  "description": "Build Solana games with Claude: play an original starter game in minutes, move its rules onto a local test chain, then share it on devnet, with guardrails designed to keep keys and mainnet away from Claude. Community project, not affiliated with the Solana Foundation, Anza or Anthropic.",
+  "version": "0.1.0",
+  "author": {
+    "name": "solana-game-skills contributors",
+    "url": "https://github.com/darkbrewacc/solana-game-skills"
+  },
+  "homepage": "https://github.com/darkbrewacc/solana-game-skills",
+  "repository": "https://github.com/darkbrewacc/solana-game-skills",
+  "license": "MIT",
+  "keywords": [
+    "solana",
+    "games",
+    "gamedev",
+    "anchor",
+    "magicblock",
+    "web3",
+    "phaser",
+    "claude-skills"
+  ]
+}

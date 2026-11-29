@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "about": "Coin-flip start vectors. The Rust program (cargo test --lib) and the TypeScript kernel must agree on every entry.",
+  "commitment": "sha256(secret (32 bytes) || match account address (32 bytes) || player address (32 bytes)), 96 bytes in, 32 bytes out. Binding the match and the player stops a reveal from being replayed in another match or copied by the opponent.",
+  "firstMoverRule": "X moves first if (secret_x[0] XOR secret_o[0]) AND 1 == 0, otherwise O.",
+  "commitments": [
+    {
+      "name": "counting bytes",
+      "secretHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "matchHex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "matchAddress": "29d2S7vB453rNYFdR5Ycwt7y9haRT5fwVwL9zTmBhfV2",
+      "playerHex": "2222222222222222222222222222222222222222222222222222222222222222",
+      "playerAddress": "3JF3sEqM796hk5WFqA6EtmEwJQ9quALszsfJyvXNQKy3",
+      "commitmentHex": "f06f88e30c5d24fb3c39974266971e7b78c265ae43e3f44703791cb55ba3ba03"
+    },
+    {
+      "name": "all 0xff secret",
+      "secretHex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "matchHex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "matchAddress": "3ARMH9zfVCnU2TKiphU4xcEyWdA45fc1sjKEtYMdf3gr",
+      "playerHex": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+      "playerAddress": "5KporntzQkHiVMKxnFuUGcwPKhtVdhaFkneEkhnoZi1U",
+      "commitmentHex": "41c68eda883c76dc0cb8ee199e97ac1a039030fd634cb24af72d4ff925a6fc7a"
+    },
+    {
+      "name": "hashed labels",
+      "secretHex": "1e89d0ffac82326590180d985a564f277ee96c3a54314944108bb895bec79614",
+      "matchHex": "5e5b43a279f09aca019d2fee1ec6a2a63615881a0b928ec0ea7bf7f5dde7d38e",
+      "matchAddress": "7ML3DCVsqRDEJugs5dCs7NWQfjj82JRQcXKsSgemv4D3",
+      "playerHex": "16ee6b8772c2567ad7ddb00be999904570a3ea151321df97e6a93389eb366cf3",
+      "playerAddress": "2YWq6ZSfaaa4RWbkCh31edwSwY6eNcHuUoLL9koS833G",
+      "commitmentHex": "efa56a742804c3211b270a1d1e698dfd0f189e571d67595f70403231fde0dbb7"
+    },
+    {
+      "name": "same secret, other player",
+      "secretHex": "1e89d0ffac82326590180d985a564f277ee96c3a54314944108bb895bec79614",
+      "matchHex": "5e5b43a279f09aca019d2fee1ec6a2a63615881a0b928ec0ea7bf7f5dde7d38e",
+      "matchAddress": "7ML3DCVsqRDEJugs5dCs7NWQfjj82JRQcXKsSgemv4D3",
+      "playerHex": "750c6a5c6d42cab6a5e561a23bf5850de162272ba0db1280b7b40f257799949a",
+      "playerAddress": "8sugVhaGUbtS2kts1qiNPSPsYXaH23oXCQKRSMxfDkws",
+      "commitmentHex": "542894ebc4c2fb03d8b4bb6bfe79a2c0a0cca061751121eba4aa84749ed60585"
+    },
+    {
+      "name": "same secret, other match",
+      "secretHex": "1e89d0ffac82326590180d985a564f277ee96c3a54314944108bb895bec79614",
+      "matchHex": "13b04dda074f64c60bf8b01d4acc4bfa17092dcf13dacb015acb80e70c35bb8d",
+      "matchAddress": "2KrftaTbxBNj2BQ8pXCyM4PZmKJLFMWDwjK6LEYNwFMn",
+      "playerHex": "16ee6b8772c2567ad7ddb00be999904570a3ea151321df97e6a93389eb366cf3",
+      "playerAddress": "2YWq6ZSfaaa4RWbkCh31edwSwY6eNcHuUoLL9koS833G",
+      "commitmentHex": "a64b5af02c9c9a7a80e99593fb9cf81a76fd034f2d21e969d4676e2d046f2733"
+    }
+  ],
+  "firstMover": [
+    {
+      "secretX0": 0,
+      "secretO0": 0,
+      "first": "X"
+    },
+    {
+      "secretX0": 0,
+      "secretO0": 1,
+      "first": "O"
+    },
+    {
+      "secretX0": 1,
+      "secretO0": 1,
+      "first": "X"
+    },
+    {
+      "secretX0": 2,
+      "secretO0": 3,
+      "first": "O"
+    },
+    {
+      "secretX0": 254,
+      "secretO0": 1,
+      "first": "O"
+    },
+    {
+      "secretX0": 128,
+      "secretO0": 0,
+      "first": "X"
+    },
+    {
+      "secretX0": 255,
+      "secretO0": 255,
+      "first": "X"
+    },
+    {
+      "secretX0": 16,
+      "secretO0": 49,
+      "first": "O"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "guard": "supply-chain-guard",
+  "cases": [
+    {"name":"denies a known-compromised web3.js release","bash":"npm i @solana/web3.js@1.95.6","expect":"deny","includes":"known-compromised"},
+    {"name":"denies the other compromised release","bash":"npm install --save @solana/web3.js@1.95.7","expect":"deny","includes":"known-compromised"},
+    {"name":"denies web3.js 1.x in new client code","bash":"npm i @solana/web3.js@^1.98.0","expect":"deny","includes":"avoid list"},
+    {"name":"allows web3.js with no version (latest is the kit-based line)","bash":"npm i @solana/web3.js","expect":"allow"},
+    {"name":"allows @solana/kit","bash":"npm i @solana/kit@8.6.0","expect":"allow"},
+    {"name":"denies @coral-xyz/anchor","bash":"npm i @coral-xyz/anchor","expect":"deny"},
+    {"name":"denies @anchor-lang/core with no version (it resolves to 1.x)","bash":"pnpm add @anchor-lang/core","expect":"deny"},
+    {"name":"allows @anchor-lang/core from the next tag","bash":"pnpm add @anchor-lang/core@next","expect":"allow"},
+    {"name":"denies solana-bankrun","bash":"yarn add -D solana-bankrun","expect":"deny"},
+    {"name":"denies a deprecated kit plugin","bash":"bun add @solana/kit-plugin-payer","expect":"deny"},
+    {"name":"denies create-solana-dapp through npx","bash":"npx -y create-solana-dapp@latest my-game","expect":"deny"},
+    {"name":"denies create-solana-dapp through npm create","bash":"npm create solana-dapp@latest","expect":"deny"},
+    {"name":"denies a BOLT crate","bash":"cargo add bolt-lang","expect":"deny","includes":"BOLT"},
+    {"name":"denies installing the BOLT CLI","bash":"cargo install bolt-cli --version 0.2.4","expect":"deny"},
+    {"name":"denies Homebrew solana","bash":"brew install solana","expect":"deny","includes":"cargo-build-sbf"},
+    {"name":"denies an npm alias of a compromised release","bash":"npm i web3old@npm:@solana/web3.js@1.95.6","expect":"deny"},
+    {"name":"denies an avoided package hidden in bash -c","bash":"bash -c 'npm i @coral-xyz/anchor'","expect":"deny"},
+    {"name":"denies a bare npm install when package.json lists an avoided package","files":{"package.json":"{ \"name\": \"g\", \"dependencies\": { \"@coral-xyz/anchor\": \"^0.30.1\" } }"},"bash":"npm install","expect":"deny","includes":"package.json"},
+    {"name":"denies npm ci when the lockfile pins a compromised release","files":{"package-lock.json":"{ \"lockfileVersion\": 3, \"packages\": { \"\": {}, \"node_modules/@solana/web3.js\": { \"version\": \"1.95.6\" } } }"},"bash":"npm ci","expect":"deny","includes":"known-compromised"},
+    {"name":"allows npm ci with a clean package.json","bash":"npm ci","expect":"allow"},
+    {"name":"allows phaser","bash":"npm i phaser@4.2.1","expect":"allow"},
+    {"name":"denies a registry tarball URL of a compromised release","bash":"npm i https://registry.npmjs.org/@solana/web3.js/-/web3.js-1.95.6.tgz","expect":"deny","includes":"known-compromised"},
+    {"name":"denies a versioned Homebrew solana formula","bash":"brew install solana@1.18","expect":"deny"},
+    {"name":"denies npx --package with an avoided package","bash":"npx --package=@coral-xyz/anchor -- anchor --version","expect":"deny"},
+    {"name":"no node: an avoided package is blocked","noNode":true,"bash":"npm i @coral-xyz/anchor","expect":"deny"}
+  ]
+}

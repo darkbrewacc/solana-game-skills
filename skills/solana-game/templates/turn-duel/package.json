@@ -1,0 +1,55 @@
+{
+  "name": "turn-duel-game",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A two-player grid game played fully on-chain, with a practice mode that needs no blockchain.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:local": "vite build --mode local-chain",
+    "build:devnet": "vite build --mode devnet",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check:imports": "node scripts/check-imports.mjs",
+    "codegen": "node scripts/codegen.mjs",
+    "gen:clusters": "node scripts/gen-clusters.mjs",
+    "bots": "tsx scripts/bots.ts",
+    "play": "node scripts/play.mjs",
+    "stop": "node scripts/play.mjs stop",
+    "chain": "node scripts/local-stack.mjs start",
+    "chain:stop": "node scripts/local-stack.mjs stop",
+    "check": "node scripts/check.mjs",
+    "build:program": "node scripts/build-program.mjs",
+    "keys": "node scripts/keys.mjs",
+    "scan": "node scripts/scan.mjs",
+    "checkpoint": "node scripts/checkpoint.mjs",
+    "fund:devnet": "node scripts/fund-devnet.mjs",
+    "share": "node scripts/share-devnet.mjs",
+    "cost": "node scripts/cost-estimate.mjs",
+    "explain": "node scripts/explain-error.mjs"
+  },
+  "dependencies": {
+    "@solana/kit": "8.6.0",
+    "@solana/kit-plugin-rpc": "0.23.0",
+    "@solana/kit-plugin-wallet": "0.23.0",
+    "phaser": "4.2.1"
+  },
+  "devDependencies": {
+    "@codama/cli": "1.6.3",
+    "@codama/nodes-from-anchor": "1.5.6",
+    "@codama/renderers-js": "2.9.0",
+    "@solana/kit-plugin-litesvm": "0.23.0",
+    "@types/node": "22.20.5",
+    "codama": "1.11.0",
+    "litesvm": "1.6.2",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "vitest": "5.1.0"
+  }
+}

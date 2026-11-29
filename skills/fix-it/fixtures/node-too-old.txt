@@ -1,0 +1,19 @@
+npm error code EBADENGINE
+npm error engine Unsupported engine
+npm error engine Not compatible with your version of node/npm: engine-check@1.0.0
+npm error notsup Not compatible with your version of node/npm: engine-check@1.0.0
+npm error notsup Required: {"node":">=99.0.0"}
+npm error notsup Actual:   {"node":"v24.21.0","npm":"11.19.0"}
+npm error A complete log of this run can be found in: /tmp/fixture/npm-cache/_logs/2026-11-29T15_59_23_124Z-debug-0.log
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: 'needs-new-node@1.0.0',
+npm warn EBADENGINE   required: { node: '>=99.0.0' },
+npm warn EBADENGINE   current: { node: 'v24.21.0', npm: '11.19.0' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: 'needs-new-node@1.0.0',
+npm warn EBADENGINE   required: { node: '>=99.0.0' },
+npm warn EBADENGINE   current: { node: 'v24.21.0', npm: '11.19.0' }
+npm warn EBADENGINE }
+
+added 1 package in 86ms

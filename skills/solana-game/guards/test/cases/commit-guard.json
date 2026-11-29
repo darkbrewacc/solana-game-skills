@@ -1,0 +1,218 @@
+{
+  "guard": "commit-guard",
+  "cases": [
+    {
+      "name": "denies git add -A when .keys is not ignored",
+      "files": {
+        ".gitignore": "node_modules/\n"
+      },
+      "git": [
+        "init -q"
+      ],
+      "bash": "git add -A",
+      "expect": "deny",
+      "includes": ".keys"
+    },
+    {
+      "name": "allows git add -A when .keys and .env are ignored",
+      "git": [
+        "init -q"
+      ],
+      "files": {
+        ".env.local": "RPC_URL=https://api.devnet.solana.com\n"
+      },
+      "bash": "git add -A",
+      "expect": "allow"
+    },
+    {
+      "name": "denies force-adding a key file",
+      "git": [
+        "init -q"
+      ],
+      "bash": "git add -f .keys/local/game-master.json",
+      "expect": "deny"
+    },
+    {
+      "name": "denies adding an env file in a game",
+      "files": {
+        ".gitignore": "node_modules/\n.keys/\n",
+        ".env.local": "RPC_URL=x\n"
+      },
+      "git": [
+        "init -q"
+      ],
+      "bash": "git add .env.local",
+      "expect": "deny",
+      "includes": "env file"
+    },
+    {
+      "name": "allows adding .env.example",
+      "files": {
+        ".gitignore": "node_modules/\n.keys/\n",
+        ".env.example": "RPC_URL=\n"
+      },
+      "git": [
+        "init -q"
+      ],
+      "bash": "git add .env.example",
+      "expect": "allow"
+    },
+    {
+      "name": "denies committing a staged file that holds a keypair",
+      "files": {
+        "wallet.json": "{{keypair:array}}"
+      },
+      "git": [
+        "init -q",
+        "add wallet.json"
+      ],
+      "bash": "git commit -m 'add wallet'",
+      "expect": "deny",
+      "includes": "private key"
+    },
+    {
+      "name": "denies committing a staged seed phrase",
+      "files": {
+        "notes.md": "words: {{bip39:12}}\n"
+      },
+      "git": [
+        "init -q",
+        "add notes.md"
+      ],
+      "bash": "git commit -m notes",
+      "expect": "deny",
+      "includes": "seed phrase"
+    },
+    {
+      "name": "denies git commit -a when a tracked file gained a keyed RPC URL",
+      "git": [
+        "init -q",
+        "add -A",
+        "commit -q -m base"
+      ],
+      "afterGit": {
+        "src/main.ts": "const rpc = '{{keyedurl:mainnet}}';\n"
+      },
+      "bash": "git commit -am 'switch rpc'",
+      "expect": "deny",
+      "includes": "API key"
+    },
+    {
+      "name": "allows a clean commit",
+      "git": [
+        "init -q",
+        "add -A",
+        "commit -q -m base"
+      ],
+      "afterGit": {
+        "src/main.ts": "console.log('changed');\n"
+      },
+      "bash": "git commit -am 'tweak'",
+      "expect": "allow"
+    },
+    {
+      "name": "denies git commit --no-verify in a game",
+      "git": [
+        "init -q"
+      ],
+      "bash": "git commit --no-verify -m wip",
+      "expect": "deny",
+      "includes": "pre-commit"
+    },
+    {
+      "name": "denies a push that would publish a committed key folder",
+      "files": {
+        ".gitignore": "node_modules/\n"
+      },
+      "git": [
+        "init -q",
+        "add -A",
+        "commit -q -m oops"
+      ],
+      "bash": "git push origin main",
+      "expect": "deny",
+      "includes": "publish"
+    },
+    {
+      "name": "allows a push of a clean repository",
+      "git": [
+        "init -q",
+        "add -A",
+        "commit -q -m base"
+      ],
+      "bash": "git push origin main",
+      "expect": "allow"
+    },
+    {
+      "name": "denies force-adding a key through bash -c",
+      "git": [
+        "init -q"
+      ],
+      "bash": "bash -c \"git add -f .keys/devnet/deployer.json\"",
+      "expect": "deny"
+    },
+    {
+      "name": "denies git add -A typed into the terminal panel",
+      "files": {
+        ".gitignore": "node_modules/\n"
+      },
+      "git": [
+        "init -q"
+      ],
+      "tool": "mcp__terminal__run_in_terminal",
+      "toolInput": {
+        "command": "git add -A",
+        "cwd": "{{game}}"
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "outside a game: still denies committing a verified keypair",
+      "fixture": "plain",
+      "files": {
+        "id.json": "{{keypair:array}}"
+      },
+      "git": [
+        "init -q",
+        "add id.json"
+      ],
+      "bash": "git commit -m key",
+      "expect": "deny"
+    },
+    {
+      "name": "outside a game: allows committing .env files (project's own choice)",
+      "fixture": "plain",
+      "files": {
+        ".env.development": "API=https://example.invalid\n"
+      },
+      "git": [
+        "init -q"
+      ],
+      "bash": "git add .env.development",
+      "expect": "allow"
+    },
+    {
+      "name": "allows git status and git log",
+      "git": [
+        "init -q"
+      ],
+      "bash": "git status && git log --oneline -5 || true",
+      "expect": "allow"
+    },
+    {
+      "name": "denies switching hooks off for one commit with git -c",
+      "git": [
+        "init -q"
+      ],
+      "bash": "git -c core.hooksPath=/dev/null commit -m wip",
+      "expect": "deny",
+      "includes": "hooksPath"
+    },
+    {
+      "name": "denies git update-index plumbing in a game",
+      "bash": "git update-index --add .keys/local/game-master.json",
+      "cwd": "{{game}}",
+      "expect": "deny"
+    }
+  ]
+}

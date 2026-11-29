@@ -1,0 +1,154 @@
+{
+  "about": "Packages supply-chain-guard refuses to install. Each rule comes from one 'avoid' or 'knownCompromised' entry in skills/solana-game/stack.json (named in 'source'), rewritten with exact npm, crate or Homebrew names. guards/test/run.mjs fails if a stack.json entry is neither mapped here nor listed under 'unmapped'.",
+  "stack": "2026.11",
+  "npm": [
+    {
+      "name": "@solana/web3.js",
+      "versions": ["1.95.6", "1.95.7"],
+      "kind": "compromised",
+      "source": "knownCompromised: @solana/web3.js",
+      "why": "These two releases (December 2024) stole private keys.",
+      "instead": "Use @solana/kit at the pinned version in stack.json."
+    },
+    {
+      "name": "@solana/web3.js",
+      "range": "1.x",
+      "unversioned": "allow",
+      "kind": "avoid",
+      "source": "avoid: @solana/web3.js@1.x in new client code",
+      "why": "The 1.x line gets critical fixes only.",
+      "instead": "Use @solana/kit at the pinned version in stack.json."
+    },
+    {
+      "name": "@anchor-lang/core",
+      "range": "1.x",
+      "unversioned": "deny",
+      "kind": "avoid",
+      "source": "avoid: @anchor-lang/core@1.x in client code",
+      "why": "It depends on @solana/web3.js 1.x.",
+      "instead": "Use the game's Codama kit client (npm run codegen)."
+    },
+    {
+      "name": "@coral-xyz/anchor",
+      "kind": "avoid",
+      "source": "avoid: @coral-xyz/anchor",
+      "why": "Renamed to @anchor-lang/core in Anchor 1.0, and still on web3.js 1.x.",
+      "instead": "Use the game's Codama kit client (npm run codegen)."
+    },
+    {
+      "name": "solana-bankrun",
+      "kind": "avoid",
+      "source": "avoid: solana-bankrun",
+      "why": "Deprecated in favour of LiteSVM, and npm shows no warning.",
+      "instead": "Use litesvm at the pinned version in stack.json."
+    },
+    {
+      "name": "@solana/kit-plugin-payer",
+      "kind": "avoid",
+      "source": "avoid: @solana/kit-plugin-payer",
+      "why": "Deprecated.",
+      "instead": "Use @solana/kit-plugin-signer."
+    },
+    {
+      "name": "@solana/kit-plugin-airdrop",
+      "kind": "avoid",
+      "source": "avoid: @solana/kit-plugin-airdrop",
+      "why": "Deprecated.",
+      "instead": "Use rpcAirdrop or litesvmAirdrop from the current kit plugins."
+    },
+    {
+      "name": "@solana/kit-plugins",
+      "kind": "avoid",
+      "source": "avoid: @solana/kit-plugins",
+      "why": "A deprecated umbrella package.",
+      "instead": "Install the individual @solana/kit-plugin-* packages listed in stack.json."
+    },
+    {
+      "name": "@solana/client",
+      "kind": "avoid",
+      "source": "avoid: framework-kit (@solana/client, @solana/react-hooks)",
+      "why": "framework-kit's README says it is no longer maintained.",
+      "instead": "Use @solana/kit through the game's kernel."
+    },
+    {
+      "name": "@solana/react-hooks",
+      "kind": "avoid",
+      "source": "avoid: framework-kit (@solana/client, @solana/react-hooks)",
+      "why": "framework-kit's README says it is no longer maintained.",
+      "instead": "Use @solana/kit through the game's kernel."
+    },
+    {
+      "name": "@magicblock-labs/bolt-sdk",
+      "kind": "avoid",
+      "source": "avoid: BOLT ECS (bolt-lang, bolt-cli, @magicblock-labs/bolt-sdk)",
+      "why": "BOLT has been deprecated since 2026-05-28.",
+      "instead": "Ask the realtime skill for the current MagicBlock path."
+    },
+    {
+      "name": "@magicblock-labs/bolt-cli",
+      "kind": "avoid",
+      "source": "avoid: BOLT ECS (bolt-lang, bolt-cli, @magicblock-labs/bolt-sdk)",
+      "why": "BOLT has been deprecated since 2026-05-28.",
+      "instead": "Ask the realtime skill for the current MagicBlock path."
+    },
+    {
+      "name": "@magicblock-labs/gum-react-sdk",
+      "kind": "avoid",
+      "source": "avoid: @magicblock-labs/gum-react-sdk",
+      "why": "It uses web3.js 1.x, and its hooks create session tokens that anyone can revoke.",
+      "instead": "Ask the realtime skill before adding session keys."
+    },
+    {
+      "name": "@magicblock-labs/ephemeral-rollups-sdk",
+      "kind": "avoid",
+      "source": "avoid: @magicblock-labs/ephemeral-rollups-sdk (npm)",
+      "why": "It is the web3.js 1.x client.",
+      "instead": "Use @magicblock-labs/ephemeral-rollups-kit at the line pinned in stack.json."
+    },
+    {
+      "name": "gill",
+      "kind": "avoid",
+      "source": "avoid: gill",
+      "why": "stack.json lists it as reported stalled (an inference, not verified).",
+      "instead": "Use @solana/kit directly."
+    },
+    {
+      "name": "create-solana-dapp",
+      "kind": "avoid",
+      "source": "avoid: create-solana-dapp at runtime",
+      "why": "It fetches templates from a moving branch at run time, and none of them is a game.",
+      "instead": "Start from this package's starter game (/solana-games:new)."
+    }
+  ],
+  "crates": [
+    {
+      "name": "bolt-lang",
+      "kind": "avoid",
+      "source": "avoid: BOLT ECS (bolt-lang, bolt-cli, @magicblock-labs/bolt-sdk)",
+      "why": "BOLT has been deprecated since 2026-05-28, and its newest releases were yanked.",
+      "instead": "Ask the realtime skill for the current MagicBlock path."
+    },
+    {
+      "name": "bolt-cli",
+      "kind": "avoid",
+      "source": "avoid: BOLT ECS (bolt-lang, bolt-cli, @magicblock-labs/bolt-sdk)",
+      "why": "BOLT has been deprecated since 2026-05-28, and its newest releases were yanked.",
+      "instead": "Ask the realtime skill for the current MagicBlock path."
+    }
+  ],
+  "brew": [
+    {
+      "name": "solana",
+      "kind": "avoid",
+      "source": "avoid: Homebrew solana",
+      "why": "Homebrew's solana ships without cargo-build-sbf.",
+      "instead": "Install the Anza release for the pinned version in stack.json (the doctor script prints the command)."
+    }
+  ],
+  "unmapped": [
+    {
+      "source": "avoid: Octane",
+      "reason": "stack.json names a repository that returns 404 and no package, so there is no exact name to match."
+    }
+  ]
+}

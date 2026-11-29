@@ -1,0 +1,35 @@
+# Checks this game on every push and pull request: the quick check (types, tests, the kernel import
+# rule, a bot match on an in-process test chain) and a scan of the whole git history for secrets.
+# The Rust rules tests are skipped here unless you add the Rust toolchain (optional job below).
+
+name: game-ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.20.0
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run scan -- --history
+
+  # Optional: the full on-chain tests need Rust. Uncomment to run them too.
+  # rust:
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  #     - run: rustup show   # installs the channel in rust-toolchain.toml
+  #     - run: TURN_DUEL_PREBUILT=1 cargo test -p turn_duel

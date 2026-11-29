@@ -1,0 +1,1 @@
+| `rpc-key-guard` | PreToolUse (Write, Edit) | Keyed RPC URLs in client source or public env prefixes (`VITE_`, `NEXT_PUBLIC_`, `EXPO_PUBLIC_`, `PUBLIC_`) |

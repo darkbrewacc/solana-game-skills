@@ -1,0 +1,16 @@
+{
+  "anchor": "1.2.2",
+  "solana": "4.2.2",
+  "platformTools": "v1.57",
+  "rustToolchain": "1.89.0",
+  "builtAt": "2026-11-29T16:16:19Z",
+  "sourceSha256": "0239504e3e61e41b6497a09a6639691a7a41a6997efe130d48bb1704240cb8b0",
+  "sourceSha256Method": "From the template folder: find programs/turn_duel/src -type f -name '*.rs' | LC_ALL=C sort | xargs shasum -a 256 | shasum -a 256 (sha256sum works the same way on Linux).",
+  "programId": "9SoYmbzpSht2Rv4AM93kQD2KjvuYHL1wNHPKkUy2wNdt",
+  "sbpfArch": "v3",
+  "buildCommand": "NO_DNA=1 anchor build (Anchor CLI 1.2.2 passes --tools-version v1.57 --arch v3 to cargo build-sbf by default)",
+  "files": {
+    "turn_duel.so": 253224,
+    "turn_duel.json": 35573
+  }
+}

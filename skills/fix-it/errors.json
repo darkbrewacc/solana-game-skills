@@ -1,0 +1,819 @@
+{
+  "about": "The fix-it error catalogue. explain-error.mjs tests each entry's match patterns (JavaScript regular expressions, case-insensitive, multiline) against the failing output, in this order, and the first entry with any matching pattern wins: keep specific entries above generic ones. Every entry has a fixture in fixtures/<id>.txt that the tests run. autoFix true means the first step is safe, local and reversible; steps that start with \"Ask first:\" always need a yes. See references/catalogue.md.",
+  "entries": [
+    {
+      "id": "rpc-key-guard-blocked",
+      "match": [
+        "\\brpc-key-guard\\b",
+        "keyed RPC",
+        "RPC (?:URL|address|endpoint) (?:with|containing) (?:an? )?(?:api[ _-]?key|secret|token)"
+      ],
+      "sentence": "A safety guard stopped a server address with a secret key in it from going into code that every player's browser can read.",
+      "cause": "Paid RPC (chain server) addresses often carry an API key, a password for that service. Anything in client code or in a public build setting such as VITE_, NEXT_PUBLIC_, EXPO_PUBLIC_ or PUBLIC_ is sent to every player, so anyone could copy the key and use up your plan.",
+      "fixId": "use-rpc-proxy",
+      "autoFix": false,
+      "steps": [
+        "Leave the key out of the game code: for local play and devnet testing, the public address in stack.json (clusters) works without a key.",
+        "Ask first: if a private RPC is really needed, the human stores its URL with `node scripts/secret-set.mjs` (it hides what you type), and the game reaches it through a small server-side proxy (see the game-client skill, RPC proxy).",
+        "Never move the key into a different public setting, split it up or encode it to get past the guard: the guard is right.",
+        "If a keyed address was ever committed or deployed, treat the key as leaked: the human makes a new key in the provider's dashboard and deletes the old one."
+      ],
+      "provenance": "upstream-source",
+      "source": "https://github.com/darkbrewacc/solana-game-skills/blob/main/docs/architecture.md#7-guards"
+    },
+    {
+      "id": "guard-denied",
+      "match": [
+        "\\b(?:paste|key|mainnet|commit|faucet|test-tamper|supply-chain|done)-guard\\b",
+        "\\bguard-integrity\\b",
+        "Blocked by solana-games \\(",
+        "Your message was not sent \\(solana-games ",
+        "(?:scripts\\/guard|guards)\\/run\\.sh",
+        "\\b(?:PreToolUse|UserPromptSubmit|Stop)(?::[\\w.-]+)? hook (?:error|blocking error|returned blocking error)",
+        "operation blocked by hook",
+        "blocked by (?:a |the )?(?:solana-games )?(?:safety )?guard",
+        "permissionDecision[\"']?\\s*:\\s*[\"']deny"
+      ],
+      "sentence": "A safety guard stopped this on purpose, so nothing is broken: it keeps Claude away from risky things like real money, secret keys and the tests that protect your game.",
+      "cause": "The guards in scripts/guard/ (and the plugin hooks) block anything that could lose money or keys or hide a bug: mainnet (real-money) commands, reading key files, automated faucet use, committing secrets, editing the guards themselves, and deleting or skipping security tests.",
+      "fixId": "follow-guard-advice",
+      "autoFix": false,
+      "steps": [
+        "Read the guard's own message: it names the guard (for example mainnet-guard or key-guard) and the safe thing to do instead.",
+        "Never edit, disable or work around a guard. If it seems wrong, tell the human: only they can change guards, in their own terminal.",
+        "mainnet-guard: stay on the local test chain or devnet. Mainnet steps are scripts the human runs in their own terminal.",
+        "key-guard or paste-guard: keys stay in .keys/ and are only passed by file path. If a real key that holds money was pasted, move the money to a new wallet and stop using that key.",
+        "faucet-guard: use the local chain (free fake SOL), `npm run fund:devnet` once, or the human opens the faucet in their own browser.",
+        "test-tamper-guard, guard-integrity or done-guard: fix the game code, then run `npm run check -- --quick`; tests and guards stay as they are.",
+        "commit-guard: unstage the secret file with `git restore --staged <file>` and keep it out of git. supply-chain-guard: use the alternative package it names.",
+        "If the message says the guard itself crashed (for example node was not found), run `/solana-games:doctor`: the guards need Node to run."
+      ],
+      "provenance": "captured",
+      "source": "echo '{\"hook_event_name\":\"PreToolUse\",\"tool_name\":\"Read\",\"tool_input\":{\"file_path\":\"/tmp/fixture/my-game/.keys/local/game-master.json\"},\"cwd\":\"/tmp/fixture/my-game\"}' | node skills/solana-game/guards/key-guard.mjs, run from a scratch game folder with no .keys/ folder, so no file existed or was read (stderr, then stdout; exit code 2), 2026-11-29"
+    },
+    {
+      "id": "linux-file-watchers",
+      "match": [
+        "System limit for number of file watchers reached",
+        "\\bENOSPC\\b[^\\n]{0,80}\\bwatch\\b",
+        "max_user_watches",
+        "inotify[^\\n]{0,60}(?:limit|watches)"
+      ],
+      "sentence": "Your computer hit its limit on how many files one app may watch for changes, usually because the dev server is watching big build folders.",
+      "cause": "On Linux each user may only watch a set number of files. The rulebook's build folders (target/, .anchor/, test-ledger/, .surfpool/) hold many thousands of files, and a dev server that watches them runs out.",
+      "fixId": "ignore-build-folders",
+      "autoFix": true,
+      "steps": [
+        "Make the dev server skip the build folders: in vite.config, add target, .anchor, test-ledger and .surfpool to `server.watch.ignored`, then start it again with `npm run dev` (a small change inside the game folder; save a checkpoint first).",
+        "Ask first: if it still happens, the human can raise the system limit (fs.inotify.max_user_watches) with sudo. That is a system setting, so Claude never changes it alone."
+      ],
+      "provenance": "upstream-source",
+      "source": "https://github.com/nodejs/node/blob/v24.21.0/lib/internal/fs/watchers.js#L327-L328"
+    },
+    {
+      "id": "disk-full",
+      "match": [
+        "\\bENOSPC\\b",
+        "no space left on device",
+        "insufficient space on your system",
+        "Disk space: only",
+        "\\bdisk (?:is )?full\\b"
+      ],
+      "sentence": "Your disk is full, so the last step couldn't save its files.",
+      "cause": "Builds and installs write a lot: the rulebook's Rust build folder (target/), node_modules and the Solana tools can each take gigabytes.",
+      "fixId": "free-disk-space",
+      "autoFix": false,
+      "steps": [
+        "See how much space is left: `df -h .` (macOS and Linux).",
+        "Ask first, then clear things that can be rebuilt: this game's `target/` folder (`cargo clean`; the next build recreates it), old local chain data (`.surfpool/` or `test-ledger/`) and `node_modules` (`npm ci` restores it).",
+        "The human empties the trash and removes big downloads they no longer need; Claude never deletes personal files.",
+        "Run the step that failed again."
+      ],
+      "provenance": "upstream-source",
+      "source": "https://github.com/npm/cli/blob/v11.19.0/lib/utils/error-message.js#L312-L318"
+    },
+    {
+      "id": "wallet-user-rejected",
+      "match": [
+        "user rejected",
+        "rejected the request",
+        "request (?:was )?rejected by (?:the )?user",
+        "user denied (?:transaction|message|request)",
+        "WALLET_STANDARD_ERROR__USER__REQUEST_REJECTED",
+        "Wallet Standard error #4001000\\b",
+        "(?:^|[\\s{,(])[\"']?code[\"']?\\s*[:=]\\s*4001\\b",
+        "transaction (?:was )?(?:cancelled|canceled) by (?:the )?user"
+      ],
+      "sentence": "The player pressed Cancel (or closed the pop-up) in their wallet app, so the move was not sent.",
+      "cause": "Wallet apps always ask the player before signing anything. A cancel is a normal choice, not a bug, and nothing was spent.",
+      "fixId": "ask-player-to-approve",
+      "autoFix": false,
+      "steps": [
+        "Nothing to repair: try the move again and press Approve in the wallet pop-up.",
+        "If the pop-up never appears, check that the wallet app is unlocked and set to the same network as the game (the banner at the top of the game says which).",
+        "In the game, show a calm message such as \"Move cancelled\" and keep the board as it was. Never retry on your own or ask again and again."
+      ],
+      "provenance": "upstream-source",
+      "source": "https://github.com/wallet-standard/wallet-standard/blob/%40wallet-standard/errors%400.1.2/packages/core/errors/src/messages.ts#L34"
+    },
+    {
+      "id": "wallet-wrong-network",
+      "match": [
+        "does not support the chain",
+        "WALLET_ACCOUNT_CHAIN_UNSUPPORTED",
+        "Wallet Standard error #6160000\\b",
+        "\\b(?:wrong|different) (?:network|cluster)\\b",
+        "\\b(?:network|cluster) mismatch",
+        "\\b(?:network|cluster)[^\\n]{0,40}(?:does not|doesn't|did not|didn't) match",
+        "looks like mainnet",
+        "genesis hash[^\\n]{0,60}(?:mismatch|does not match|doesn't match|is mainnet)"
+      ],
+      "sentence": "The game and the wallet app (or the chain the game reached) are on different networks, for example mainnet (real money) instead of devnet (free test money), so sending stopped on purpose.",
+      "cause": "Before every move the game compares the chain's genesis hash (its birth certificate) and the wallet's network with the mode it runs in, and refuses when they disagree, so nobody signs on the wrong network by accident.",
+      "fixId": "match-networks",
+      "autoFix": false,
+      "steps": [
+        "Look at the banner at the top of the game: it says Practice, Local test chain or Devnet.",
+        "Using a wallet app on devnet? The human switches the wallet to devnet in its settings (Claude cannot), then reloads the page.",
+        "If the game says the local chain looks like mainnet, restart it the offline way: `npm run chain:stop`, then `npm run chain`.",
+        "Never loosen or skip the network check to get past this: it is what keeps real money safe."
+      ],
+      "provenance": "upstream-source",
+      "source": "https://github.com/wallet-standard/wallet-standard/blob/%40wallet-standard/errors%400.1.2/packages/core/errors/src/messages.ts#L23-L24"
+    },
+    {
+      "id": "rpc-rate-limited",
+      "match": [
+        "HTTP error \\(429\\)",
+        "\\b429\\b[^\\n]{0,40}Too Many Requests",
+        "Too Many Requests",
+        "\\brate[ -]?limit(?:ed|ing)?\\b"
+      ],
+      "sentence": "The public test server got too many requests from you in a short time and asked you to slow down.",
+      "cause": "Public RPC (chain server) addresses limit how often each visitor may call them. Fast polling, many bots or several open tabs on devnet use that up quickly.",
+      "fixId": "slow-down-and-retry",
+      "autoFix": true,
+      "steps": [
+        "Wait a minute, then try again.",
+        "For heavy testing (bots, many matches), use the local test chain, which has no limit: `npm run chain`.",
+        "On devnet, poll less often and close extra tabs that watch the same match.",
+        "Ask first: if friends will play a lot, the human can get a private RPC address and keep its key server-side with `node scripts/secret-set.mjs`; never put it in client code."
+      ],
+      "provenance": "upstream-source",
+      "source": "https://github.com/anza-xyz/kit/blob/v8.6.0/packages/errors/src/messages.ts#L744"
+    },
+    {
+      "id": "tx-version-unsupported",
+      "match": [
+        "Transaction version \\(\\d+\\) is not supported",
+        "maxSupportedTransactionVersion",
+        "Transaction version is unsupported",
+        "\\bUnsupportedVersion\\b",
+        "UNSUPPORTED_TRANSACTION_VERSION",
+        "TRANSACTION_ERROR__UNSUPPORTED_VERSION",
+        "Solana error #(?:-32015|7050018);",
+        "Versioned messages must be deserialized with"
+      ],
+      "sentence": "The code that reads saved moves from the network didn't say it understands the newer move format, so the network refused to answer.",
+      "cause": "Version 1 transactions (saved moves) have been live on mainnet since 15 Sep 2026, per solana.com's upgrade notes, next to version 0 and legacy ones. Every read of past moves (getTransaction, getBlock) must pass maxSupportedTransactionVersion, or one newer move in the result makes the whole read fail.",
+      "fixId": "read-newer-versions",
+      "autoFix": true,
+      "steps": [
+        "In the code that reads moves, pass `maxSupportedTransactionVersion` with the value in stack.json (`transactions.read.maxSupportedTransactionVersion`), then run `npm run check -- --quick` (a small change in the game folder; save a checkpoint first).",
+        "Keep sending the version named in stack.json (`transactions.send`): it changes only when the tested wallets can sign the newer one.",
+        "If an older library still fails, replace it with the client the template already uses (the Codama kit client in src/generated/, through src/kernel/)."
+      ],
+      "provenance": "captured",
+      "source": "POST https://api.devnet.solana.com {\"method\":\"getBlock\",\"params\":[<a recent finalized slot>,{\"encoding\":\"json\",\"transactionDetails\":\"accounts\",\"rewards\":false}]} without maxSupportedTransactionVersion (read-only call, 2026-11-29)"
+    },
+    {
+      "id": "blockhash-expired",
+      "match": [
+        "\\bBlockhashNotFound\\b",
+        "Blockhash not found",
+        "BLOCKHASH_NOT_FOUND",
+        "block ?height exceeded",
+        "BLOCK_HEIGHT_EXCEEDED",
+        "progressed past the last block for which this transaction could have been committed",
+        "Solana error #(?:1|7050008);",
+        "TransactionExpiredBlockheightExceededError",
+        "\\bblockhash (?:has )?expired\\b|\\bexpired blockhash\\b"
+      ],
+      "sentence": "The move waited too long before it reached the network, so the network threw it away; sending it again fixes it.",
+      "cause": "Every move carries a recent blockhash (a timestamp from the network) that stops being accepted after a fixed number of blocks; getLatestBlockhash returns that deadline as lastValidBlockHeight. A slow approval in the wallet, a sleeping laptop or a restarted local chain makes it stale.",
+      "fixId": "retry-with-fresh-blockhash",
+      "autoFix": true,
+      "steps": [
+        "Try the move again: the game fetches a fresh blockhash right before it opens the wallet.",
+        "If the player takes a long time to approve, fetch a new blockhash and rebuild the move instead of sending the old one (game-client skill, kernel reference: 'A fresh blockhash, then confirm by polling').",
+        "On the local chain, a restart makes every old move stale: reload the page after `npm run chain`.",
+        "Sending the same signed move twice is harmless; building a new move for the same turn is safe only after the old one has expired."
+      ],
+      "provenance": "captured",
+      "source": "POST https://api.devnet.solana.com {\"method\":\"simulateTransaction\",\"params\":[\"<legacy transaction: random blockhash, random 32-byte fee payer address with no private key, no instructions, empty signature>\",{\"encoding\":\"base64\",\"sigVerify\":false,\"replaceRecentBlockhash\":false,\"commitment\":\"confirmed\"}]} (read-only call, 2026-11-29)"
+    },
+    {
+      "id": "insufficient-funds-fee",
+      "match": [
+        "\\bInvalidAccountForFee\\b",
+        "may not be used to pay transaction fees",
+        "INVALID_ACCOUNT_FOR_FEE",
+        "\\bAccountNotFound\\b",
+        "found no record of a prior credit",
+        "TRANSACTION_ERROR__ACCOUNT_NOT_FOUND",
+        "\\bInsufficientFundsForFee\\b",
+        "insufficient funds for fee",
+        "INSUFFICIENT_FUNDS_FOR_FEE",
+        "Solana error #70500(?:03|05|06);"
+      ],
+      "sentence": "The player key paying for this move has no test SOL on this network yet, so it can't pay the small move fee.",
+      "cause": "Every move pays a small fee from the paying player key. A new burner (a throwaway player key the game makes) starts empty on each network, and the local chain starts empty again every time it restarts. On devnet (checked 2026-11-29) an empty payer shows up as InvalidAccountForFee; other chains may say AccountNotFound.",
+      "fixId": "fund-test-wallet",
+      "autoFix": true,
+      "steps": [
+        "On the local test chain: reload the page so the burner gives itself free fake SOL; if the chain restarted, run `npm run chain` first.",
+        "Ask first: on devnet, run `npm run fund:devnet` once (one airdrop request with retries), or fund a friend's burner with the game's fund-a-friend link.",
+        "Never open faucet.solana.com from Claude: it asks AI agents not to. The human can use it in their own browser.",
+        "Check the banner: a player key funded on devnet has nothing on the local chain, and the reverse."
+      ],
+      "provenance": "captured",
+      "source": "POST https://api.devnet.solana.com {\"method\":\"simulateTransaction\",\"params\":[\"<legacy transaction: fresh blockhash from getLatestBlockhash, random 32-byte fee payer address with no private key and no SOL, no instructions, empty signature>\",{\"encoding\":\"base64\",\"sigVerify\":false,\"replaceRecentBlockhash\":false,\"commitment\":\"confirmed\"}]} (read-only call, 2026-11-29)"
+    },
+    {
+      "id": "insufficient-funds-rent",
+      "match": [
+        "insufficient funds for rent",
+        "\\bInsufficientFundsForRent\\b",
+        "INSUFFICIENT_FUNDS_FOR_RENT",
+        "Transfer: insufficient lamports",
+        "\\bResultWithNegativeLamports\\b",
+        "Program 11111111111111111111111111111111 failed: custom program error: 0x1\\b",
+        "lower balance than rent-exempt minimum",
+        "\\bInvalidRentPayingAccount\\b",
+        "insufficient funds for instruction",
+        "INSTRUCTION_ERROR__INSUFFICIENT_FUNDS\\b",
+        "Solana error #(?:7050031|4615006);"
+      ],
+      "sentence": "The player key ran out of test SOL for the refundable deposit that every new save slot needs.",
+      "cause": "Creating a save slot (an account) locks a deposit sized by how much it stores, and you get it back when the slot is closed. The local chain hands out fake SOL freely, but a burner on devnet only has what was funded.",
+      "fixId": "fund-test-wallet",
+      "autoFix": true,
+      "steps": [
+        "On the local test chain: reload the page so the burner gives itself more fake SOL.",
+        "Ask first: on devnet, run `npm run fund:devnet` once, then try again.",
+        "Read the real deposit with `npm run cost` (it asks the network live) instead of guessing a number.",
+        "Close finished matches (close_match) to get their deposits back."
+      ],
+      "provenance": "upstream-source",
+      "source": "https://github.com/anza-xyz/agave/blob/v4.2.2/programs/system/src/system_processor.rs#L229-L233"
+    },
+    {
+      "id": "account-already-in-use",
+      "match": [
+        "(?:Create Account|Allocate): account [^\\n]{0,200}already in use",
+        "\\bAccountAlreadyInUse\\b",
+        "an account with the same address already exists",
+        "Program 11111111111111111111111111111111 failed: custom program error: 0x0\\b",
+        "instruction requires an uninitialized account",
+        "\\bAccountAlreadyInitialized\\b",
+        "ACCOUNT_ALREADY_INITIALIZED",
+        "Solana error #4615009;",
+        "\\bAccountDiscriminatorAlreadySet\\b",
+        "Error Number: 3000\\b",
+        "custom program error: 0xbb8\\b"
+      ],
+      "sentence": "The game tried to create a save slot that already exists, for example registering the same player twice or reusing a match number.",
+      "cause": "Each save slot lives at one address worked out from its seeds (the values the address is made from, such as the player's key or the match number). Creating it again at the same address is refused, and the rulebook has no init_if_needed on purpose.",
+      "fixId": "reuse-existing-save-slot",
+      "autoFix": true,
+      "steps": [
+        "Use the save slot that is already there instead of creating it again: check whether the player's PlayerStats exists before calling register_player (a small client change; save a checkpoint first).",
+        "For a new match, use a fresh match number; the client should pick a new one for every match.",
+        "Never add init_if_needed to get past this: it lets someone re-initialise a save slot that isn't theirs.",
+        "On the local chain, `npm run chain` starts a clean chain when you just want a fresh start."
+      ],
+      "provenance": "upstream-source",
+      "source": "https://github.com/anza-xyz/agave/blob/v4.2.2/programs/system/src/system_processor.rs#L164-L170"
+    },
+    {
+      "id": "program-not-found",
+      "match": [
+        "Attempt to load a program that does not exist",
+        "\\bProgramAccountNotFound\\b",
+        "PROGRAM_ACCOUNT_NOT_FOUND",
+        "Solana error #(?:7050004|4615031);",
+        "\\bDeclaredProgramIdMismatch\\b",
+        "declared program id does not match",
+        "Error Number: 4100\\b",
+        "custom program error: 0x1004\\b",
+        "\\bInvalidProgramForExecution\\b",
+        "may not be used for executing instructions",
+        "Unsupported program id",
+        "\\bUnsupportedProgramId\\b",
+        "Program [1-9A-HJ-NP-Za-km-z]{32,44} is not deployed"
+      ],
+      "sentence": "The game is calling a rulebook that isn't on this chain, usually because the local test chain started without it or the rulebook moved to a new address.",
+      "cause": "The local chain loads the rulebook at its fixed address when it starts. If the chain was started some other way, if a rebuild changed declare_id!, or if a devnet copy went out under a new address the client doesn't know yet, calls go to an empty address.",
+      "fixId": "restart-local-chain",
+      "autoFix": true,
+      "steps": [
+        "Restart the local chain so it loads the rulebook again: `npm run chain:stop`, then `npm run chain` (a fresh build in target/deploy/ wins over prebuilt/).",
+        "Check that public/chain.local.json and the client use the same program address as declare_id! in programs/turn_duel/src/lib.rs; after a rebuild, run `npm run codegen` too.",
+        "Ask first: on devnet, sharing again (`npm run share`) deploys a new copy and spends devnet SOL."
+      ],
+      "provenance": "upstream-source",
+      "source": "https://github.com/anza-xyz/solana-sdk/blob/342a32244651d1f9a6811ddf735e4c8c1d557c1a/transaction-error/src/lib.rs#L171-L172"
+    },
+    {
+      "id": "anchor-account-not-initialized",
+      "match": [
+        "\\bAccountNotInitialized\\b",
+        "expected this account to be already initialized",
+        "Error Number: 3012\\b",
+        "custom program error: 0xbc4\\b",
+        "Custom program error: #3012\\b",
+        "\"Custom\"\\s*:\\s*3012\\b",
+        "Accounts? not found at address",
+        "ACCOUNTS__(?:ACCOUNT|ONE_OR_MORE_ACCOUNTS)_NOT_FOUND",
+        "Solana error #(?:3230000|32300001);",
+        "instruction requires an initialized account",
+        "\\bUninitializedAccount\\b",
+        "INSTRUCTION_ERROR__UNINITIALIZED_ACCOUNT",
+        "Solana error #4615010;",
+        "isn't on this chain any more"
+      ],
+      "sentence": "The game tried to use a save slot that hasn't been created yet, for example a player who never registered or a match from before the local chain restarted.",
+      "cause": "Anchor (the framework the rulebook is written with) checks that every save slot it reads exists and belongs to the rulebook. A fresh local chain starts empty, so old match links and stats are gone.",
+      "fixId": "create-save-slot-first",
+      "autoFix": true,
+      "steps": [
+        "Create the missing save slot first: register the player (register_player) before creating or joining a match.",
+        "If the local chain restarted, start a new match: old match links do not carry over, and the lobby should say \"That match isn't on this chain any more\" instead of crashing.",
+        "If the address itself looks wrong, regenerate the client with `npm run codegen` so it works out addresses the same way as the rulebook.",
+        "For what a specific Anchor account check means, ask solana-dev-skill if it is installed, or read the anchor-basics card in skills/solana-game/cards/."
+      ],
+      "provenance": "upstream-source",
+      "source": "https://github.com/otter-sec/anchor/blob/v1.2.2/lang/error/src/lib.rs#L290-L292 (message) and #L580-L588 (log line)"
+    },
+    {
+      "id": "anchor-account-did-not-deserialize",
+      "match": [
+        "\\bAccountDidNotDeserialize\\b",
+        "Failed to deserialize the account",
+        "Error Number: 300[123]\\b",
+        "custom program error: 0xbb[9ab]\\b",
+        "Custom program error: #300[123]\\b",
+        "\"Custom\"\\s*:\\s*300[123]\\b",
+        "\\bAccountDiscriminator(?:Mismatch|NotFound)\\b",
+        "Account discriminator did not match",
+        "No discriminator was found on the account"
+      ],
+      "sentence": "A save slot holds data in a different shape than the rulebook expects, usually because you changed what that save slot stores or passed the wrong kind of save slot.",
+      "cause": "Anchor reads each save slot with the layout in today's code and checks its 8-byte type tag first. Slots written by an older build, or a slot of another type, no longer fit.",
+      "fixId": "reset-local-state",
+      "autoFix": true,
+      "steps": [
+        "On the local chain, start fresh so every save slot is written by the new build: `npm run chain:stop`, then `npm run chain`.",
+        "After changing an account struct, rebuild and regenerate together: `npm run build:program` (it runs codegen too), then `npm run chain`.",
+        "Check that the client passes the right kind of save slot to each instruction (for example the Match, not the GameConfig).",
+        "Ask first: on devnet, old save slots keep the old layout, so changing the layout there needs a migration plan or a fresh deploy (the ship skill)."
+      ],
+      "provenance": "upstream-source",
+      "source": "https://github.com/otter-sec/anchor/blob/v1.2.2/lang/error/src/lib.rs#L263-L265 (message) and #L580-L588 (log line)"
+    },
+    {
+      "id": "anchor-constraint-seeds",
+      "match": [
+        "\\bConstraintSeeds\\b",
+        "A seeds constraint was violated",
+        "Error Number: 2006\\b",
+        "custom program error: 0x7d6\\b",
+        "Custom program error: #2006\\b",
+        "\"Custom\"\\s*:\\s*2006\\b",
+        "\\bInvalidSeeds\\b",
+        "Provided seeds do not result in a valid address"
+      ],
+      "sentence": "The address the game used for a save slot is not the one the rulebook works out, so the rulebook refused it.",
+      "cause": "Save slot addresses are calculated from seeds (like \"match\", the creator's key and the match number). If the client and the rulebook use different seeds, a different order or a different byte order for numbers (match numbers go lowest byte first), they get different addresses.",
+      "fixId": "regenerate-client",
+      "autoFix": true,
+      "steps": [
+        "Regenerate the client from the rulebook so both work out addresses the same way: `npm run codegen` (after a rulebook change, `npm run build:program`).",
+        "Use the generated address helpers in src/generated/ instead of hand-written seeds.",
+        "If you changed seeds in programs/turn_duel/src/, restart the local chain so old save slots do not linger: `npm run chain`.",
+        "The log's Left and Right lines show the two addresses that disagreed; use them to spot the difference."
+      ],
+      "provenance": "upstream-source",
+      "source": "https://github.com/otter-sec/anchor/blob/v1.2.2/lang/error/src/lib.rs#L103-L105 (message), #L580-L588 (log line) and #L591-L596 (Left/Right)"
+    },
+    {
+      "id": "token-program-mismatch",
+      "match": [
+        "invalid account data for instruction",
+        "\\bInvalidAccountData\\b",
+        "INSTRUCTION_ERROR__INVALID_ACCOUNT_DATA",
+        "incorrect program id for instruction",
+        "\\bIncorrectProgramId\\b",
+        "Solana error #(?:4615004|4615007);",
+        "\\bConstraint(?:Token|Mint|AssociatedToken)TokenProgram\\b",
+        "token program constraint was violated",
+        "Error Number: (?:202[123]|3007)\\b",
+        "custom program error: 0x(?:7e5|7e6|7e7|bbf)\\b",
+        "\\bAccountOwnedByWrongProgram\\b",
+        "owned by a different program than expected"
+      ],
+      "sentence": "A rulebook was handed a save slot it cannot read, most often a token (a coin or item on the chain) made by the newer Token-2022 rulebook but sent to the older Token rulebook.",
+      "cause": "Solana has two token rulebooks, Token and Token-2022, and each one only reads its own accounts. Code that assumes the older one breaks on a Token-2022 mint (the record that defines a token) with invalid account data. The same error appears whenever an instruction gets an account that belongs to a different rulebook.",
+      "fixId": "use-mint-owner-program",
+      "autoFix": false,
+      "steps": [
+        "Tokens are fenced off in this version of the package because they touch value: say so, and offer the free-play option first.",
+        "Ask first: if you are experimenting on the local chain, read the mint's owner program and use that token rulebook for every call; never hardcode the older one.",
+        "Otherwise, check that each instruction gets the right save slot in the right place (the generated client in src/generated/ does this for you).",
+        "For token program details, ask solana-dev-skill if it is installed; this package does not copy its docs."
+      ],
+      "provenance": "upstream-source",
+      "source": "https://github.com/anza-xyz/solana-sdk/blob/e658c42f7dfdbe5431fa9bbf58709824c64ea706/instruction-error/src/lib.rs#L236-L238"
+    },
+    {
+      "id": "port-in-use",
+      "match": [
+        "\\bEADDRINUSE\\b",
+        "address already in use",
+        "Port \\d+ is already in use"
+      ],
+      "sentence": "Something else on your computer is already using the network port (a numbered door) this server wants.",
+      "cause": "Usually an older copy of the dev server or the local chain is still running, often from an earlier session.",
+      "fixId": "free-port",
+      "autoFix": true,
+      "steps": [
+        "Stop this game's own leftovers: `npm run chain:stop`, and stop the dev server listed in `.solana-game/run.json`.",
+        "Or simply start again: `npm run play` moves to the next free port by itself.",
+        "Ask first before stopping anything that is not this game's (another project's server, for example).",
+        "To see what holds a port on macOS or Linux: `lsof -i :<port>`."
+      ],
+      "provenance": "captured",
+      "source": "node double-listen.mjs: one process opens two HTTP servers on 127.0.0.1:18765 (a free scratch port, so no real server was disturbed), 2026-11-29"
+    },
+    {
+      "id": "surfpool-not-found",
+      "match": [
+        "command not found: surfpool\\b",
+        "surfpool: command not found",
+        "surfpool: not found",
+        "spawn surfpool ENOENT",
+        "'surfpool' is not recognized",
+        "Surfpool \\(the local test chain\\) is not installed"
+      ],
+      "sentence": "Surfpool, the tool that runs the local test chain, isn't installed, or your terminal can't find it.",
+      "cause": "Practice mode doesn't need it; the local-chain milestone does. A fresh install can also sit in a folder this terminal hasn't been told about yet.",
+      "fixId": "install-surfpool",
+      "autoFix": false,
+      "steps": [
+        "Keep playing meanwhile: `npm run play -- --mode practice` works without any chain.",
+        "Ask first: install the Surfpool version pinned in stack.json from its official release (`/solana-games:doctor` prints the exact command and source).",
+        "If `solana-test-validator` from the pinned Solana release is installed, `npm run chain` falls back to it by itself.",
+        "Just installed it? Open a new terminal, or run doctor so it records where Surfpool lives."
+      ],
+      "provenance": "captured",
+      "source": "env -i PATH=/usr/bin:/bin /bin/zsh -c 'surfpool start --offline --no-tui'; then node spawn.mjs (child_process.spawn('surfpool', ['start', '--offline', '--no-tui'])) with the same PATH, 2026-11-29"
+    },
+    {
+      "id": "local-chain-down",
+      "match": [
+        "ECONNREFUSED\\s+(?:127\\.0\\.0\\.1|localhost|::1|\\[::1\\]|0\\.0\\.0\\.0):\\d+",
+        "Connection refused[^\\n]{0,120}(?:127\\.0\\.0\\.1|localhost):\\d+",
+        "(?:127\\.0\\.0\\.1|localhost):\\d+[^\\n]{0,160}Connection refused",
+        "validator does not look started"
+      ],
+      "sentence": "The game tried to reach the local test chain on your computer, but it isn't running.",
+      "cause": "The chain stops when its terminal closes, the computer sleeps or it crashes, and then scripts and the browser get \"connection refused\".",
+      "fixId": "start-local-chain",
+      "autoFix": true,
+      "steps": [
+        "Start it: `npm run chain` (it also loads the rulebook and funds the test keys).",
+        "Check it: `node scripts/local-stack.mjs status`.",
+        "If it will not start, save the newest log in `.surfpool/logs/` (or `test-ledger/validator.log`) and explain that output too.",
+        "Meanwhile the game still works in practice mode: `npm run play -- --mode practice`."
+      ],
+      "provenance": "captured",
+      "source": "node rpc-health.mjs: fetch POST {\"method\":\"getHealth\"} to http://127.0.0.1:18899 with nothing listening (port 8899 was busy with another local chain, so a free port stood in), 2026-11-29"
+    },
+    {
+      "id": "anchor-toolchain-404",
+      "match": [
+        "Command not installed: .(?:agave|solana)-install",
+        "(?:Installing|Ran installer) from https:\\/\\/release\\.",
+        "Failed to install .(?:agave|solana)-install",
+        "Failed to override .solana. version",
+        "Failed to list installed Solana versions",
+        "resolved from recommended Solana for anchor",
+        "cannot activate Solana",
+        "tries to download a Solana installer",
+        "Unable to download https:\\/\\/github\\.com\\/anza-xyz\\/agave\\/releases",
+        "curl: \\(22\\)[^\\n]{0,120}\\b404\\b"
+      ],
+      "sentence": "Anchor (the tool that builds the rulebook) tried to download and set up its own copy of the Solana tools, and that failed.",
+      "cause": "Either Anchor.toml has a solana_version line under [toolchain], or the Solana tools are not on this terminal's PATH (the list of folders it searches) and avm, Anchor's version manager, tried to install them by itself. Those installers can fail (HTTP 404) or pick a version this game doesn't use.",
+      "fixId": "install-solana-yourself",
+      "autoFix": false,
+      "steps": [
+        "If Anchor.toml has a `solana_version` line under `[toolchain]`, delete that line (safe and reversible) so Anchor stops installing Solana on its own.",
+        "Ask first: install the Solana release pinned in stack.json with Anza's official installer, never Homebrew; `/solana-games:doctor full` prints the exact command and source.",
+        "Put that release's bin folder on PATH for the build (doctor shows the line); adding it to a shell profile changes your settings, so ask first. A shell started without it makes avm try to install Solana again.",
+        "Then build again: `npm run build:program`."
+      ],
+      "provenance": "captured",
+      "source": "Unplanned capture, 2026-11-29: env -i PATH=/usr/bin:/bin /bin/zsh -c 'anchor build' in an empty scratch folder. zsh's startup file put ~/.cargo/bin back on PATH, so avm's anchor shim ran, found no solana on PATH and fetched and ran the Solana installer by itself. Do not re-run this to re-capture: it downloads and runs an installer."
+    },
+    {
+      "id": "anchor-version-mismatch",
+      "match": [
+        ".anchor. \\S+ is not installed with .avm.",
+        "Failed to install .anchor.",
+        "failed to install .anchor. \\S+ with avm",
+        "version\\([^)\\n]*\\) and the current CLI version\\([^)\\n]*\\) don't match",
+        "\\banchor-cli 0\\.\\d+\\.\\d+",
+        "Anchor CLI [^\\n]{0,120}this stack pins",
+        "Anchor\\.toml asks for Anchor"
+      ],
+      "sentence": "The Anchor tool (it builds the rulebook) that your terminal runs is a different version from the one this game was made with.",
+      "cause": "stack.json pins one Anchor version for this game. An older anchor on PATH (the list of folders your terminal searches) builds differently, and an anchor_version line in Anchor.toml makes the old one try to install the new one with avm by itself.",
+      "fixId": "use-pinned-anchor",
+      "autoFix": false,
+      "steps": [
+        "Compare `anchor --version` with `toolchain.anchor.pinned` in stack.json (doctor does this for you).",
+        "Ask first: if the pinned version is already installed (doctor checks ~/.avm/bin/), either switch to it with `avm use` and that version, or point only the game at it with ANCHOR_BIN; doctor prints both commands.",
+        "Ask first: otherwise install the pinned version with avm, the Anchor version manager (it can take a while).",
+        "Run `/solana-games:doctor full` afterwards. Agents and scripts run the Anchor CLI with `NO_DNA=1`."
+      ],
+      "provenance": "captured",
+      "source": "In a scratch folder whose Anchor.toml sets [toolchain] anchor_version = \"1.2.2\": env -i HOME=<empty scratch folder> PATH=/usr/bin:/bin NO_DNA=1 ~/.avm/bin/anchor-0.31.1 run hello (no avm on PATH, so nothing was installed or built), then the same binary with --version, 2026-11-29"
+    },
+    {
+      "id": "brew-solana",
+      "match": [
+        "no such command: .build-sbf.",
+        "command not found: cargo-build-sbf\\b",
+        "cargo-build-sbf: command not found",
+        "cargo-build-sbf is missing",
+        "comes from Homebrew",
+        "Homebrew's solana",
+        "(?:homebrew|Cellar|linuxbrew)[^\\s]{0,80}\\/solana\\b"
+      ],
+      "sentence": "The Solana tools on this computer are missing the part that builds rulebooks, which usually means they came from Homebrew instead of the official installer.",
+      "cause": "Homebrew's solana package ships without cargo-build-sbf, the command that compiles a rulebook for the chain, so anchor build and cargo build-sbf stop.",
+      "fixId": "install-anza-solana",
+      "autoFix": false,
+      "steps": [
+        "Ask first: install the Solana release pinned in stack.json with Anza's official installer; `/solana-games:doctor full` prints the exact command and source.",
+        "Ask first: remove the Homebrew copy (`brew uninstall solana`) or take it off PATH so the official one wins.",
+        "Open a new terminal, check that `cargo-build-sbf --version` works, then run `npm run build:program`.",
+        "Do not patch it by installing cargo-build-sbf from crates.io; use the matching official release."
+      ],
+      "provenance": "captured",
+      "source": "cargo build-sbf --version with only ~/.cargo/bin, /usr/bin and /bin on PATH, so no Solana release was visible (the same state as Homebrew solana), in a scratch folder, 2026-11-29"
+    },
+    {
+      "id": "stable-rust-1-79",
+      "match": [
+        "feature .edition2024. is required",
+        "requires the Cargo feature called .edition2024.",
+        "cannot read edition2024",
+        "edition 2024 is unstable"
+      ],
+      "sentence": "The Rust compiler that builds the rulebook is too old to read code this game uses.",
+      "cause": "Newer crates use Rust's 2024 edition, which older compilers cannot read. The Rust bundled with an older Solana release (inside its platform-tools) is that old, and the floating 'stable' Solana installer once handed out such a release.",
+      "fixId": "install-pinned-solana",
+      "autoFix": false,
+      "steps": [
+        "Ask first: install the Solana release pinned in stack.json (its platform-tools bring a newer Rust); `/solana-games:doctor full` prints the command and source.",
+        "Do not add `cargo-features = [\"edition2024\"]` to Cargo.toml as the message suggests: it needs nightly Rust and hides the real problem.",
+        "Avoid the floating 'stable' Solana installer; use the exact pinned version.",
+        "Then build again: `npm run build:program`."
+      ],
+      "provenance": "captured",
+      "source": "platform-tools v1.43 cargo (Rust 1.79): cargo metadata --manifest-path turn_duel/Cargo.toml --format-version 1 --no-deps --offline, on a scratch crate with edition = \"2024\", 2026-11-29"
+    },
+    {
+      "id": "sbf-sbpf-rename",
+      "match": [
+        "the .sbp?f(?:v\\d)?-solana-solana. target may not be installed",
+        "Could not find specification for target \"?sbp?f",
+        "target ['\"`]?sbp?f(?:v\\d)?-solana-solana['\"`]? (?:not found|is not installed)",
+        "has no \"sbp?f\" target",
+        "names the build target"
+      ],
+      "sentence": "Your rulebook build tools are a mismatched set: one part uses an old name for the chain's processor type and the other part only knows the new name.",
+      "cause": "Newer platform-tools (the compiler bundle inside the Solana tools) only ship libraries for the target name sbpf, while older cargo-build-sbf versions still ask for sbf, and older platform-tools do not know sbpf at all. Passing a newer --tools-version to an older Solana release causes this.",
+      "fixId": "use-pinned-toolchain-pair",
+      "autoFix": false,
+      "steps": [
+        "Use the Anchor and Solana versions pinned together in stack.json, and do not pass a different `--tools-version` by hand.",
+        "Ask first: install the pinned Solana release if `solana --version` differs; `/solana-games:doctor full` checks the target name too.",
+        "Ignore the compiler's hint to run `rustup target add` or `x build library`: platform-tools are not managed by rustup.",
+        "Then build again: `npm run build:program`."
+      ],
+      "provenance": "captured",
+      "source": "platform-tools v1.57 rustc --crate-type lib --crate-name tiny --target sbf-solana-solana --emit metadata on a one-line #![no_std] file; then platform-tools v1.43 rustc --print cfg --target sbpf-solana-solana, in a scratch folder, 2026-11-29"
+    },
+    {
+      "id": "macos-clt-missing",
+      "match": [
+        "xcrun: error: (?:invalid (?:active developer|DEVELOPER_DIR) path|missing DEVELOPER_DIR path)",
+        "No developer tools were found",
+        "requires the command line developer tools",
+        "xcode-select: (?:error|note)"
+      ],
+      "sentence": "Your Mac is missing Apple's free Command Line Tools, which git and the other developer tools need.",
+      "cause": "A Mac that never had developer tools, or whose tools were removed or broken by a macOS update, has no working developer folder, so git, cargo and compilers can't start.",
+      "fixId": "install-command-line-tools",
+      "autoFix": false,
+      "steps": [
+        "Keep playing in practice mode while this installs; it doesn't need git.",
+        "Ask first: run `xcode-select --install`, and the human clicks Install in the dialog (it downloads from Apple and can take a while).",
+        "If the tools are installed but broke after a macOS update, the human runs the same command again; Claude never changes the developer folder with sudo.",
+        "When it finishes, run `/solana-games:doctor`, then the step that failed."
+      ],
+      "provenance": "captured",
+      "source": "env -i DEVELOPER_DIR=<an empty scratch folder> PATH=/usr/bin:/bin /usr/bin/git --version on macOS (xcrun gives the same error when the Command Line Tools folder is missing or broken), 2026-11-29"
+    },
+    {
+      "id": "git-missing",
+      "match": [
+        "command not found: git(?![\\w-])",
+        "\\bgit: command not found",
+        "\\bgit: not found",
+        "'git' is not recognized",
+        "spawn git ENOENT",
+        "\\bgit is not installed",
+        "\\bgit \\S+ is too old"
+      ],
+      "sentence": "git (the tool that saves checkpoints of your game) isn't installed, or your terminal can't find it.",
+      "cause": "Games use git for checkpoints and backups. On a Mac it comes with Apple's Command Line Tools; on Linux and Windows it is a separate install.",
+      "fixId": "install-git",
+      "autoFix": false,
+      "steps": [
+        "Keep playing in practice mode meanwhile; only checkpoints need git.",
+        "Ask first: on a Mac, `xcode-select --install` (the human clicks Install); on Linux, the package manager (for example `sudo apt install git`, typed by the human); on Windows, the installer from git-scm.com.",
+        "Then run `/solana-games:doctor` and make the first checkpoint: `npm run checkpoint -- save`."
+      ],
+      "provenance": "captured",
+      "source": "env -i PATH=/nonexistent /bin/zsh -c 'git init'; env -i PATH=/nonexistent /bin/bash -c 'git init', 2026-11-29"
+    },
+    {
+      "id": "solana-tools-missing",
+      "match": [
+        "command not found: (?:anchor|avm|solana|solana-keygen|solana-test-validator|cargo|rustc|rustup)(?![\\w-])",
+        "\\b(?:anchor|avm|solana|solana-test-validator|cargo|rustc|rustup): command not found",
+        "\\b(?:anchor|avm|solana|cargo|rustc|rustup): not found",
+        "spawn (?:anchor|solana|solana-test-validator|cargo|rustc) ENOENT",
+        "'(?:anchor|solana|cargo|rustc)' is not recognized",
+        "(?:Rust|The Solana CLI|The Anchor CLI) is not installed"
+      ],
+      "sentence": "The tools that build and test the rulebook (Rust, the Solana tools or Anchor) aren't installed yet, which is fine for practice mode.",
+      "cause": "They are only needed to change the rules on the chain. Practice mode and the shipped prebuilt rulebook work without them, and the quick check says when it skipped the Rust tests.",
+      "fixId": "install-solana-toolchain",
+      "autoFix": false,
+      "steps": [
+        "Keep going in practice mode, or on the local chain with the prebuilt rulebook: `npm run play`.",
+        "Ask first: run `/solana-games:doctor full` and show its exact install commands for the pinned Rust, Solana and Anchor versions, with sizes and sources, as one list; install only after a clear yes.",
+        "Installers that edit shell profiles run with their no-modify-path option, and the profile change is shown in that same question.",
+        "Open a new terminal (or let doctor record where the tools live), then run the step that failed."
+      ],
+      "provenance": "captured",
+      "source": "env -i PATH=/usr/bin:/bin /bin/zsh -f -c 'anchor --version; solana --version; cargo --version', 2026-11-29"
+    },
+    {
+      "id": "node-too-old",
+      "match": [
+        "\\bEBADENGINE\\b",
+        "Unsupported engine",
+        "Not compatible with your version of node",
+        "engine \"node\" is incompatible",
+        "\\bNode(?:\\.js)? v?\\d+(?:\\.\\d+)* is too old",
+        "requires Node(?:\\.js)?[^\\n]{0,20}\\d+\\.\\d+"
+      ],
+      "sentence": "Your Node.js (the engine that runs the game's scripts) is older than this game needs.",
+      "cause": "The game, its build tools and npx skills each declare a minimum Node version (toolchain.node.min in stack.json). Older versions refuse to install or crash on newer code.",
+      "fixId": "update-node",
+      "autoFix": false,
+      "steps": [
+        "Check what you have with `node --version`, and compare it with `toolchain.node.min` in stack.json.",
+        "Ask first: install a current Node LTS from nodejs.org, or with a version manager in your home folder (no admin password needed); `/solana-games:doctor` prints the exact command and source.",
+        "Open a new terminal, then run `npm ci` in the game folder and the step that failed.",
+        "Never work around it with --engine-strict=false or by editing the engines field."
+      ],
+      "provenance": "captured",
+      "source": "npm install --engine-strict --offline in a scratch folder whose package.json sets engines.node to \">=99.0.0\"; then npm install --offline in a scratch folder with a local dependency that sets the same engines field (npm 11, Node 24), 2026-11-29"
+    },
+    {
+      "id": "node-modules-missing",
+      "match": [
+        "Cannot find package '[^'\\n]+' imported from",
+        "Cannot find module '(?![./]|[A-Za-z]:\\\\)[^'\\n]+'",
+        "\\b(?:vite|vitest|tsx|tsc|codama): command not found",
+        "command not found: (?:vite|vitest|tsx|tsc|codama)\\b",
+        "\\b(?:vite|vitest|tsx|tsc|codama): not found",
+        "'(?:vite|vitest|tsx|tsc|codama)' is not recognized"
+      ],
+      "sentence": "The game's building blocks (its npm packages) aren't installed in this folder yet.",
+      "cause": "node_modules is never committed to git, so a fresh copy, a restored checkpoint or a deleted folder needs the packages installed again from package-lock.json.",
+      "fixId": "npm-ci",
+      "autoFix": true,
+      "steps": [
+        "Install exactly the pinned packages: `npm ci` in the game folder (it only writes node_modules inside the game, from the lock file).",
+        "Then run the step that failed again, for example `npm run dev`.",
+        "If `npm ci` itself fails, explain that output too (usually a Node version or lock file problem)."
+      ],
+      "provenance": "captured",
+      "source": "npm run dev (scripts.dev is vite) and node start.mjs (import 'vite') in a scratch folder with no node_modules, 2026-11-29"
+    },
+    {
+      "id": "npm-eresolve",
+      "match": [
+        "\\bERESOLVE\\b",
+        "unable to resolve dependency tree",
+        "Could not resolve dependency:",
+        "conflicting peer dependency",
+        "Fix the upstream dependency conflict"
+      ],
+      "sentence": "Two of the game's npm packages want different versions of the same thing, so npm stopped instead of guessing.",
+      "cause": "Usually a newly added package expects a different major version of something the template pins, for example a wallet library built for an older kit. npm's suggestion to use --force or --legacy-peer-deps installs a mix nobody has tested.",
+      "fixId": "undo-package-change",
+      "autoFix": false,
+      "steps": [
+        "Do not use `--force` or `--legacy-peer-deps`.",
+        "If the conflict came from a package you just added, ask first, then put package.json and package-lock.json back with `git checkout -- package.json package-lock.json` and run `npm ci`.",
+        "Pick a version of the new package that works with the versions pinned in stack.json, or a different package (check the avoid list in stack.json first).",
+        "For kit, Codama or Anchor client questions, ask solana-dev-skill if it is installed."
+      ],
+      "provenance": "captured",
+      "source": "npm install --offline in a scratch folder that depends on two local tarballs: fixture-board (peerDependencies fixture-engine ^1.0.0) and fixture-engine 2.0.0, 2026-11-29"
+    },
+    {
+      "id": "npm-ci-lockfile-mismatch",
+      "match": [
+        "can only install packages when your package\\.json and package-lock\\.json",
+        "are in sync\\. Please update your lock file",
+        "Missing: \\S+ from lock file",
+        "Invalid: lock file's \\S+ does not satisfy"
+      ],
+      "sentence": "The game's package list (package.json) was changed without updating its locked copy (package-lock.json), so npm refused to install.",
+      "cause": "npm ci installs exactly what package-lock.json says, and stops when package.json asks for something the lock file does not have.",
+      "fixId": "sync-lock-file",
+      "autoFix": false,
+      "steps": [
+        "If package.json was edited by accident, ask first, then restore it with `git checkout -- package.json` and run `npm ci`.",
+        "Ask first: if the new package is wanted, check it against the avoid list in stack.json, run `npm install` once to update the lock file, then `npm run check -- --quick`.",
+        "Commit package.json and package-lock.json together so they never drift apart again."
+      ],
+      "provenance": "captured",
+      "source": "npm ci --offline in a scratch folder after adding a dependency to package.json without updating package-lock.json, 2026-11-29"
+    },
+    {
+      "id": "npm-eacces",
+      "match": [
+        "npm (?:error|ERR!) code EACCES",
+        "EACCES: permission denied, (?:mkdir|open|rename|symlink|access|unlink|rmdir|scandir|copyfile|chmod)[^\\n]*node_modules",
+        "\\bEACCES\\b[^\\n]{0,160}(?:\\/usr\\/local\\/lib\\/node_modules|\\/usr\\/lib\\/node_modules|\\/opt\\/homebrew\\/lib\\/node_modules)",
+        "try running the command again as root\\/Administrator"
+      ],
+      "sentence": "npm tried to write to a folder you don't have permission to change, which usually happens when installing a tool for the whole computer.",
+      "cause": "Global installs (npm install -g) write into a system folder owned by the administrator when Node came from an installer package. The game never needs a global install.",
+      "fixId": "skip-global-install",
+      "autoFix": false,
+      "steps": [
+        "Do not use sudo with npm, and do not change the permissions of system folders, even though npm's message suggests running as root.",
+        "Use the game's own scripts (`npm run ...`): they already include the tools the game needs.",
+        "Ask first: if a tool really must be added, add it to the game (`npm install --save-dev <tool>`, after checking the avoid list in stack.json), or install Node with a version manager in your home folder, which makes global installs permission-free."
+      ],
+      "provenance": "captured",
+      "source": "npm install --prefix ./locked-folder ./fixture-tool-1.0.0.tgz --offline in a scratch folder where locked-folder is read-only (chmod 555), 2026-11-29"
+    },
+    {
+      "id": "anchor-custom-error",
+      "match": [
+        "custom program error: 0x[0-9a-f]+",
+        "Custom program error: #\\d+",
+        "\"Custom\"\\s*:\\s*\\d+",
+        "Error Number: \\d+",
+        "AnchorError (?:occurred|thrown|caused)",
+        "INSTRUCTION_ERROR__CUSTOM",
+        "Solana error #4615026;"
+      ],
+      "sentence": "The game's rulebook refused this move and gave an error number; the number says exactly which rule was broken.",
+      "cause": "Error numbers from 6000 up are the game's own #[error_code] list (6000 is the first one), numbers from 100 to 5999 are Anchor's built-in checks, and 0 or 1 from the System Program mean the save slot already exists or there isn't enough SOL. Logs often print the number in hex: 0x1770 is 6000.",
+      "fixId": "look-up-error-number",
+      "autoFix": true,
+      "steps": [
+        "Look the number up: explain-error does it when the log includes the number, using the game's IDL (the rulebook's list of instructions and errors) in target/idl/ or prebuilt/.",
+        "If it is a rule message such as \"It's not your turn.\", the rulebook did its job: make the game stop offering that move or show the message, rather than changing the rule.",
+        "If it is one of Anchor's checks (100 to 5999), ask solana-dev-skill if it is installed, or read the anchor-basics card in skills/solana-game/cards/.",
+        "After any change, run `npm run check -- --quick`."
+      ],
+      "provenance": "upstream-source",
+      "source": "https://github.com/anza-xyz/solana-sdk/blob/e658c42f7dfdbe5431fa9bbf58709824c64ea706/instruction-error/src/lib.rs#L303-L305"
+    }
+  ]
+}

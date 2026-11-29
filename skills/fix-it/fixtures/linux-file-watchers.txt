@@ -1,0 +1,1 @@
+Error: ENOSPC: System limit for number of file watchers reached, watch '/home/player/my-game/target/debug'

@@ -1,0 +1,12 @@
+{
+  "guard": "session-status",
+  "cases": [
+    { "name": "one status line inside a game", "event": "SessionStart", "expect": "context", "includes": ["\"Test Duel\"", "milestone practice", "network none", "stack 2026.11", "guards intact", "last check never"] },
+    { "name": "reports guards that changed since the game was made", "files": { ".solana-game/lock.json": "{ \"stack\": \"2026.11\", \"template\": \"turn-duel\", \"kernelHash\": \"x\", \"guardsHash\": \"deadbeef\" }" }, "event": "SessionStart", "expect": "context", "includes": "guards CHANGED" },
+    { "name": "reports a failed last check", "files": { ".solana-game/last-check.json": "{ \"ok\": false, \"mode\": \"quick\", \"at\": \"2026-11-29T10:00:00Z\", \"watchedHash\": \"{{watchedHash}}\", \"stack\": \"2026.11\", \"failures\": [\"x\"] }" }, "event": "SessionStart", "expect": "context", "includes": "last check FAILED (quick, 2026-11-29 10:00 UTC)" },
+    { "name": "notes code changed since a passing check", "files": { ".solana-game/last-check.json": "{ \"ok\": true, \"mode\": \"quick\", \"at\": \"2026-11-29T10:00:00Z\", \"watchedHash\": \"00\", \"stack\": \"2026.11\", \"failures\": [] }" }, "event": "SessionStart", "expect": "context", "includes": "code changed since" },
+    { "name": "works from a subfolder of the game", "cwd": "{{game}}/src/kernel", "event": "SessionStart", "expect": "context", "includes": "\"Test Duel\"" },
+    { "name": "outside a game: lists games found in ~/Games", "fixture": "plain", "homeFiles": { "Games/cat-duel/.solana-game/state.json": "{}", "Games/not-a-game/README.md": "hi" }, "event": "SessionStart", "expect": "context", "includes": "cat-duel", "excludes": "not-a-game" },
+    { "name": "outside a game with no games: says nothing", "fixture": "plain", "event": "SessionStart", "expect": "silent" }
+  ]
+}

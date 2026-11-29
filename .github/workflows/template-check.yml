@@ -1,0 +1,225 @@
+# Makes a fresh game from the turn-duel template and runs its full check, the way a user gets it.
+# Called by ci.yml (pinned lane) and nightly.yml (pinned lane on Linux and macOS, plus an
+# informational latest lane). Versions come from skills/solana-game/stack.json, read with jq;
+# the latest lane asks GitHub for the newest releases instead.
+#
+# Release files are downloaded from each project's GitHub release and checked against the SHA-256
+# digest GitHub publishes for them before anything runs.
+
+name: Template check
+
+on:
+  workflow_call:
+    inputs:
+      lane:
+        description: "pinned (versions from stack.json) or latest (newest releases, informational)"
+        type: string
+        default: pinned
+      runner:
+        description: "GitHub-hosted runner label: ubuntu-latest (x64) or macos-latest (arm64)"
+        type: string
+        default: ubuntu-latest
+
+permissions:
+  contents: read
+
+jobs:
+  template:
+    name: turn-duel (${{ inputs.lane }}, ${{ inputs.runner }})
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 75
+    # The latest lane reports drift; it never fails the build.
+    continue-on-error: ${{ inputs.lane == 'latest' }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      LANE: ${{ inputs.lane }}
+      NO_DNA: "1"
+      GH_TOKEN: ${{ github.token }}
+      STACK: skills/solana-game/stack.json
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the template is there
+        run: |
+          if [ ! -f skills/solana-game/templates/turn-duel/package.json ]; then
+            echo "::error::skills/solana-game/templates/turn-duel/package.json is missing, so there is no template to check."
+            exit 1
+          fi
+
+      - name: Choose versions
+        id: v
+        run: |
+          repo_of() { printf '%s' "$1" | sed -E 's#^https://github.com/##; s#/+$##'; }
+          ANCHOR_REPO=$(repo_of "$(jq -r '.toolchain.anchor.repo' "$STACK")")
+          SURFPOOL_REPO=$(repo_of "$(jq -r '.toolchain.surfpool.repo' "$STACK")")
+          SOLANA_REPO=anza-xyz/agave   # stack.json names no repo for the Solana CLI; Anza publishes it as Agave
+          if [ "$LANE" = "latest" ]; then
+            SOLANA=$(gh api "repos/$SOLANA_REPO/releases/latest" --jq .tag_name | sed 's/^v//')
+            ANCHOR=$(gh api "repos/$ANCHOR_REPO/releases/latest" --jq .tag_name | sed 's/^v//')
+            SURFPOOL=$(gh api "repos/$SURFPOOL_REPO/releases/latest" --jq .tag_name | sed 's/^v//')
+          else
+            SOLANA=$(jq -r '.toolchain.solana.pinned' "$STACK")
+            ANCHOR=$(jq -r '.toolchain.anchor.pinned' "$STACK")
+            SURFPOOL=$(jq -r '.toolchain.surfpool.pinned' "$STACK")
+          fi
+          {
+            echo "node=$(jq -r '.toolchain.node.min' "$STACK")"
+            echo "rust=$(jq -r '.toolchain.rust.channel' "$STACK")"
+            echo "solana=$SOLANA"
+            echo "anchor=$ANCHOR"
+            echo "surfpool=$SURFPOOL"
+            echo "solana_repo=$SOLANA_REPO"
+            echo "anchor_repo=$ANCHOR_REPO"
+            echo "surfpool_repo=$SURFPOOL_REPO"
+          } >> "$GITHUB_OUTPUT"
+          echo "### turn-duel, $LANE lane on $RUNNER_OS: Solana $SOLANA, Anchor $ANCHOR, Surfpool $SURFPOOL" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ steps.v.outputs.node }}
+
+      - name: Install build packages (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          # Some Solana crates need these to build natively for cargo test.
+          sudo apt-get update -q
+          sudo apt-get install -y -q pkg-config libudev-dev
+
+      - name: Install the pinned host Rust
+        env:
+          RUST: ${{ steps.v.outputs.rust }}
+        run: |
+          rustup toolchain install "$RUST" --profile minimal --no-self-update
+          rustc "+$RUST" --version
+
+      - name: Download, verify and install Solana, Anchor and Surfpool
+        env:
+          SOLANA: ${{ steps.v.outputs.solana }}
+          ANCHOR: ${{ steps.v.outputs.anchor }}
+          SURFPOOL: ${{ steps.v.outputs.surfpool }}
+          SOLANA_REPO: ${{ steps.v.outputs.solana_repo }}
+          ANCHOR_REPO: ${{ steps.v.outputs.anchor_repo }}
+          SURFPOOL_REPO: ${{ steps.v.outputs.surfpool_repo }}
+        run: |
+          case "$RUNNER_OS-$RUNNER_ARCH" in
+            Linux-X64)
+              SOLANA_ASSET="solana-release-x86_64-unknown-linux-gnu.tar.bz2"
+              ANCHOR_ASSET="anchor-${ANCHOR}-x86_64-unknown-linux-gnu"
+              SURFPOOL_ASSET="surfpool-linux-x64.tar.gz" ;;
+            macOS-ARM64)
+              SOLANA_ASSET="solana-release-aarch64-apple-darwin.tar.bz2"
+              ANCHOR_ASSET="anchor-${ANCHOR}-aarch64-apple-darwin"
+              SURFPOOL_ASSET="surfpool-darwin-arm64.tar.gz" ;;
+            *)
+              echo "::error::No release files are mapped for $RUNNER_OS-$RUNNER_ARCH."
+              exit 1 ;;
+          esac
+
+          sha256_of() {
+            if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
+            else shasum -a 256 "$1" | cut -d' ' -f1; fi
+          }
+          # fetch <owner/repo> <tag> <asset> <output>: download a release file and check its digest.
+          fetch() {
+            local digest got
+            digest=$(gh api "repos/$1/releases/tags/$2" --jq ".assets[] | select(.name == \"$3\") | .digest")
+            if [ -z "$digest" ] || [ "$digest" = "null" ]; then
+              echo "::error::$1 $2 has no published SHA-256 digest for $3."
+              exit 1
+            fi
+            curl -fsSL --retry 3 -o "$4" "https://github.com/$1/releases/download/$2/$3"
+            got="sha256:$(sha256_of "$4")"
+            if [ "$got" != "$digest" ]; then
+              echo "::error::$3 does not match its published digest ($got, expected $digest)."
+              exit 1
+            fi
+            echo "Verified $3 ($digest)"
+          }
+
+          DL="$RUNNER_TEMP/downloads"
+          mkdir -p "$DL/surfpool" "$HOME/.local/bin" "$HOME/solana-$SOLANA"
+          fetch "$SOLANA_REPO" "v$SOLANA" "$SOLANA_ASSET" "$DL/solana.tar.bz2"
+          fetch "$ANCHOR_REPO" "v$ANCHOR" "$ANCHOR_ASSET" "$DL/anchor"
+          fetch "$SURFPOOL_REPO" "v$SURFPOOL" "$SURFPOOL_ASSET" "$DL/surfpool.tar.gz"
+
+          tar -xjf "$DL/solana.tar.bz2" -C "$HOME/solana-$SOLANA"
+          install -m 0755 "$DL/anchor" "$HOME/.local/bin/anchor"
+          tar -xzf "$DL/surfpool.tar.gz" -C "$DL/surfpool"
+          SURFPOOL_BIN=$(find "$DL/surfpool" -type f -name surfpool | head -n 1)
+          if [ -z "$SURFPOOL_BIN" ]; then
+            echo "::error::No surfpool program inside $SURFPOOL_ASSET."
+            exit 1
+          fi
+          install -m 0755 "$SURFPOOL_BIN" "$HOME/.local/bin/surfpool"
+
+          echo "$HOME/solana-$SOLANA/solana-release/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Show the toolchain
+        run: |
+          node --version
+          rustc --version
+          solana --version
+          cargo-build-sbf --version
+          anchor --version
+          surfpool --version
+
+      - name: Doctor (full)
+        if: inputs.lane == 'pinned'
+        run: node skills/solana-game/scripts/doctor.mjs --full
+
+      - name: Doctor (full, informational)
+        if: inputs.lane != 'pinned'
+        continue-on-error: true
+        run: node skills/solana-game/scripts/doctor.mjs --full
+
+      - name: Make a game with new-game
+        id: game
+        run: |
+          node skills/solana-game/scripts/new-game.mjs --name "CI Duel" --idea "A smoke test of the starter game." \
+            --dir "$RUNNER_TEMP/ci-duel" --no-install --json > "$RUNNER_TEMP/new-game.json"
+          cat "$RUNNER_TEMP/new-game.json"
+          echo "dir=$(jq -r .path "$RUNNER_TEMP/new-game.json")" >> "$GITHUB_OUTPUT"
+
+      - name: Client dependency tree (lockfile)
+        if: inputs.lane == 'pinned'
+        env:
+          GAME_DIR: ${{ steps.game.outputs.dir }}
+        run: node tools/check-client-deps.mjs "$GAME_DIR" --require-lock
+
+      - name: Use the newest npm versions (latest lane)
+        if: inputs.lane != 'pinned'
+        working-directory: ${{ steps.game.outputs.dir }}
+        run: |
+          specs=()
+          for pkg in $(jq -r '.npm | keys[]' "$GITHUB_WORKSPACE/$STACK"); do
+            if jq -e --arg p "$pkg" '((.dependencies // {}) + (.devDependencies // {})) | has($p)' package.json >/dev/null; then
+              specs+=("$pkg@$(npm view "$pkg" version)")
+            fi
+          done
+          echo "Newest npm versions: ${specs[*]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          npm install --save-exact --no-audit --no-fund "${specs[@]}"
+
+      - name: Install the game's packages
+        if: inputs.lane == 'pinned'
+        working-directory: ${{ steps.game.outputs.dir }}
+        run: npm ci --no-audit --no-fund
+
+      - name: Client dependency tree (installed)
+        env:
+          GAME_DIR: ${{ steps.game.outputs.dir }}
+        run: node tools/check-client-deps.mjs "$GAME_DIR" --require-lock
+
+      - name: npm run check -- --full
+        working-directory: ${{ steps.game.outputs.dir }}
+        run: npm run check -- --full
+
+      - name: Summary
+        if: always()
+        run: echo "turn-duel $LANE lane finished with status ${{ job.status }}." >> "$GITHUB_STEP_SUMMARY"

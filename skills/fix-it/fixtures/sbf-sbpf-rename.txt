@@ -1,0 +1,11 @@
+error[E0463]: can't find crate for `core`
+  |
+  = note: the `sbf-solana-solana` target may not be installed
+  = help: consider adding the standard library to the sysroot with `x build library --target sbf-solana-solana`
+  = help: consider building the standard library from source with `cargo build -Zbuild-std`
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0463`.
+error: Error loading target specification: Could not find specification for target "sbpf-solana-solana". Run `rustc --print target-list` for a list of built-in targets
+

@@ -1,0 +1,6 @@
+Updating program ids...
+All program id declarations are synced.
+`anchor` 1.2.2 is not installed with `avm`. Installing...
+
+Error: No such file or directory (os error 2)
+anchor-cli 0.31.1
