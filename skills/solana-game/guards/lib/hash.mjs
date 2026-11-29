@@ -7,14 +7,14 @@
 //   3. sha256 over the concatenation of "<path>\0<sha256 hex of file bytes>\n".
 //   4. Lowercase hex. Missing folders and files contribute nothing.
 //
-// Symlinked files are hashed by their target's bytes; symlinked folders are
-// not followed.
+// Symbolic links are skipped everywhere (files, folders and named entries), the
+// same in all three implementations (architecture section 7a).
 import { createHash } from 'node:crypto';
-import { readdirSync, statSync, readFileSync } from 'node:fs';
+import { readdirSync, lstatSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 export const WATCHED_DIRS = ['programs/turn_duel/src', 'src/kernel', 'src/generated'];
-export const GUARD_ENTRIES = [{ dir: 'scripts/guard' }, { file: '.claude/settings.json' }, { file: '.githooks/pre-commit' }];
+export const GUARD_ENTRIES = [{ dir: 'scripts/guard' }, { file: '.claude/settings.json' }, { file: '.githooks/pre-commit' }, { file: 'scripts/scan.mjs' }, { file: 'scripts/check.mjs' }, { file: 'scripts/lib/game.mjs' }, { dir: '.claude/skills' }, { dir: '.claude/commands' }, { dir: '.claude/agents' }];
 
 function walk(root, relDir, out) {
   let entries;
@@ -23,10 +23,7 @@ function walk(root, relDir, out) {
     if (e.name.startsWith('.') || e.name === 'node_modules' || e.name === 'target') continue;
     const rel = relDir ? `${relDir}/${e.name}` : e.name;
     if (e.isDirectory()) { walk(root, rel, out); continue; }
-    if (e.isFile()) { out.push(rel); continue; }
-    if (e.isSymbolicLink()) {
-      try { if (statSync(path.join(root, rel)).isFile()) out.push(rel); } catch { /* broken link */ }
-    }
+    if (e.isFile()) out.push(rel);
   }
 }
 
@@ -35,9 +32,9 @@ export function listEntries(root, entries) {
   for (const e of entries) {
     if (e.dir) {
       const rel = e.dir.replace(/\/+$/, '');
-      try { if (statSync(path.join(root, rel)).isDirectory()) walk(root, rel, files); } catch { /* missing */ }
+      try { if (lstatSync(path.join(root, rel)).isDirectory()) walk(root, rel, files); } catch { /* missing */ }
     } else if (e.file) {
-      try { if (statSync(path.join(root, e.file)).isFile()) files.push(e.file); } catch { /* missing */ }
+      try { if (lstatSync(path.join(root, e.file)).isFile()) files.push(e.file); } catch { /* missing */ }
     }
   }
   return [...new Set(files)].sort();

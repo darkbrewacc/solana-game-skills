@@ -254,7 +254,7 @@ export function hashPaths(root, relPaths) {
     const full = path.join(root, p);
     let stat;
     try {
-      stat = fs.statSync(full);
+      stat = fs.lstatSync(full); // symbolic links are skipped (architecture §7a)
     } catch {
       continue;
     }
@@ -269,7 +269,8 @@ export function hashPaths(root, relPaths) {
 
 export const WATCHED_PATHS = ['programs/turn_duel/src', 'src/kernel', 'src/generated'];
 export const watchedHash = (root = ROOT) => hashPaths(root, WATCHED_PATHS);
-export const guardsHash = (root = ROOT) => hashPaths(root, ['scripts/guard', '.claude/settings.json', '.githooks/pre-commit']);
+export const GUARD_PATHS = ['scripts/guard', '.claude/settings.json', '.githooks/pre-commit', 'scripts/scan.mjs', 'scripts/check.mjs', 'scripts/lib/game.mjs', '.claude/skills', '.claude/commands', '.claude/agents'];
+export const guardsHash = (root = ROOT) => hashPaths(root, GUARD_PATHS);
 
 /** A program on PATH (or null). */
 export function which(cmd) {

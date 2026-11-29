@@ -31,7 +31,8 @@
     "fund:devnet": "node scripts/fund-devnet.mjs",
     "share": "node scripts/share-devnet.mjs",
     "cost": "node scripts/cost-estimate.mjs",
-    "explain": "node scripts/explain-error.mjs"
+    "explain": "node scripts/explain-error.mjs",
+    "doctor": "node scripts/doctor.mjs"
   },
   "dependencies": {
     "@solana/kit": "8.6.0",

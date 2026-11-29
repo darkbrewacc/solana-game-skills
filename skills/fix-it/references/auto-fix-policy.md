@@ -92,6 +92,7 @@ dialog, typing a password, signing in. Say exactly what to click, then wait.
 | `install-surfpool` | Install the pinned Surfpool; practice mode meanwhile | ask |
 | `install-solana-yourself` | Remove `solana_version` from Anchor.toml, install the pinned Solana yourself | ask |
 | `use-pinned-anchor` | Use the Anchor version pinned in stack.json | ask |
+| `reload-program-at-declared-id` | Rebuild the program, then restart the local chain so it loads the build at the address it declares | safe (local only) |
 | `install-anza-solana` | Replace Homebrew's solana with the official release | ask |
 | `install-pinned-solana` | Install the pinned Solana release, whose platform-tools carry a newer Rust | ask |
 | `use-pinned-toolchain-pair` | Use the pinned Anchor and Solana pair; no hand-picked tools version | ask |

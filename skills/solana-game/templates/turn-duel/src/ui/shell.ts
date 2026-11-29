@@ -84,7 +84,7 @@ export function createShell(options: ShellOptions): Shell {
     h(
       'div',
       { className: 'footer__inner' },
-      h('p', { className: 'footer__safety', text: 'We never DM you or ask for your seed phrase.' }),
+      h('p', { className: 'footer__safety', text: 'We will never ask for your seed phrase.' }),
       h('p', { className: 'footer__about', text: `${config.name} is an original game. Pieces and board are drawn in code.` }),
     ),
   );

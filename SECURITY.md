@@ -101,19 +101,19 @@ the agent.
 
 The hooks:
 
-| Guard | Runs on | Blocks |
+| Guard | Runs on (the matchers in hooks/hooks.json) | Blocks |
 |---|---|---|
-| `paste-guard` | each prompt you send | Verified ed25519 keypairs (64-number arrays, base58 secrets), BIP39 seed phrases with a valid checksum, PEM private keys |
-| `key-guard` | Read, Grep, Glob, Edit, Write, Bash, MCP tools | Reading or printing keypair files, `~/.config/solana/**`, the contents of `.keys/**` and `.env.production`; `solana-keygen new` without `--silent`; `solana-keygen recover`; secret-shaped values in MCP inputs |
-| `mainnet-guard` | Bash, MCP tools | State-changing Solana commands aimed at mainnet, or at a network it can't prove is local or devnet; switching the Solana CLI config to mainnet |
-| `rpc-key-guard` | Write, Edit | RPC URLs with API keys in client code or public env prefixes (`VITE_`, `NEXT_PUBLIC_`, `EXPO_PUBLIC_`, `PUBLIC_`) |
-| `commit-guard` | Bash | `git add`, `commit` or `push` that would stage keys, `.keys/`, `.env*` files (except `.env.example`), seed phrases or keyed URLs |
-| `faucet-guard` | WebFetch, Bash, MCP tools | Automated access to faucet.solana.com |
-| `guard-integrity` | Edit, Write, Bash | Edits to `.claude/settings*.json`, `.githooks/**` and `scripts/guard/**` inside a game |
-| `test-tamper-guard` | Edit, Write, Bash | Deleting security tests, or adding skip or ignore markers to them |
-| `supply-chain-guard` | Bash | Installing the `knownCompromised` versions or `avoid` packages listed in stack.json |
+| `paste-guard` | each prompt you send | Verified ed25519 keypairs (number arrays, base58, hex, base64 and byte strings), BIP39 seed phrases with a valid checksum, PEM private keys |
+| `key-guard` | Read, Grep, Glob, Edit, MultiEdit, Write, NotebookEdit, Bash, Monitor, PowerShell, ReadMcpResourceTool, ReadMcpResourceDirTool, MCP tools | Reading or printing keypair files, `~/.config/solana/**`, the contents of `.keys/**` and `.env.production`; `solana-keygen new` without `--silent`, or writing a keypair to the screen; `solana-keygen recover`; helper scripts that read key files; secret-shaped values in MCP inputs |
+| `mainnet-guard` | Bash, Monitor, PowerShell, MCP tools | State-changing Solana commands aimed at mainnet, or at a network it can't prove is local or devnet; scripts and wrappers that start such commands; Solana MCP actions that move funds or change chain state without a top-level devnet or local signal; switching the Solana CLI config to mainnet |
+| `rpc-key-guard` | Write, Edit, MultiEdit, NotebookEdit, Bash, Monitor, PowerShell, MCP tools | RPC URLs with API keys, or bare API keys, in client code or public env prefixes (`VITE_`, `NEXT_PUBLIC_`, `EXPO_PUBLIC_`, `PUBLIC_` and others) |
+| `commit-guard` | Bash, Monitor, PowerShell, MCP tools | `git add`, `commit` or `push` that would stage or send keys, `.keys/`, `.env*` files (except `.env.example`), seed phrases or keyed URLs; `--no-verify`, git plumbing and `--git-dir`/`GIT_DIR` tricks inside a game |
+| `faucet-guard` | WebFetch, Bash, Monitor, PowerShell, MCP tools | Automated access to faucet.solana.com |
+| `guard-integrity` | Edit, MultiEdit, Write, NotebookEdit, Bash, Monitor, PowerShell, MCP tools | Inside a game: changes to `.claude/settings*.json`, `.claude/skills|commands|agents/`, `.githooks/**`, `scripts/guard/**`, `scripts/mainnet/**`, `scripts/check.mjs`, `scripts/scan.mjs`, `scripts/lib/game.mjs`, `.solana-game/lock.json` and `last-check.json`, `.git/config` and `core.hooksPath`. Everywhere: the guard code, and user settings or `claude plugin` commands that switch the guards off |
+| `test-tamper-guard` | Edit, MultiEdit, Write, NotebookEdit, Bash, Monitor, PowerShell, MCP tools | Deleting security tests, removing tests or assertions, skip or ignore markers, flipped assertions, early returns, and test filters or config that leave security tests out of the run |
+| `supply-chain-guard` | Bash, Monitor, PowerShell, MCP tools | Installing the `knownCompromised` versions or `avoid` packages listed in stack.json |
 | `done-guard` | end of each turn, in a session opened in the game folder | Ending the turn while program, kernel or transaction code changed since the last passing `check --quick` |
-| `session-status` | session start | Nothing; adds one status line inside game folders |
+| `session-status` | session start | Nothing; adds one status line inside game folders, with a warning when the session was opened in a subfolder |
 
 Guards answer "deny" with a plain-English reason, never "ask", for anything that must hold. They make
 no network calls and have no dependencies.
@@ -138,12 +138,12 @@ no network calls and have no dependencies.
 4. **Hooks don't exist in other agents.** With `npx skills` there are no plugin hooks, and Codex,
    Cursor and other agents ignore `.claude/settings.json`. What remains is the house rules (which
    nothing enforces), the git pre-commit scan and the script refusals.
-5. **Some guards need Claude Code opened in the game's folder.** The hooks and deny rules in a game's
-   `.claude/settings.json` apply when Claude Code is started in that game's folder. If the game lives
-   somewhere else, such as `~/Games/<name>`, open Claude Code there. The plugin hooks that check tool
-   calls (PreToolUse) find a game from the paths in each call, so they still apply. done-guard and
-   session-status look only at the session's folder, so check-before-done isn't enforced, and no status
-   line appears, until Claude Code runs in the game folder.
+5. **Some guards need Claude Code opened in the game's root folder.** Claude Code loads a game's
+   `.claude/settings.json` (its hooks and deny rules) only when it is started in that exact folder, not
+   in a subfolder. Tool guards find a game from the paths in each call; done-guard and the status line
+   work only in a session opened in the game folder. For `npx skills` installs, which have no plugin
+   hooks, a session opened anywhere else has no guards at all. The status line warns when a session
+   was opened in a game subfolder.
 6. **paste-guard knows a few shapes.** It blocks verified keypairs, seed phrases with a valid checksum
    and PEM private keys. It misses partial keys, keys in images, other secrets such as API keys, and a
    seed phrase with a typo. RPC URLs with API keys are flagged when written into files, not blocked in
@@ -167,20 +167,32 @@ no network calls and have no dependencies.
 12. **Updates come from this repository.** An installed plugin updates from GitHub, so whoever controls
     this repository controls the hook code on your machine. Every change to hook or guard code gets a
     line in [CHANGELOG.md](CHANGELOG.md); read those lines before you update.
-13. **Windows outside WSL isn't supported.** Every hook is started with `sh`, a POSIX shell. Where
-    Claude Code runs hooks without one (native Windows with neither WSL nor Git Bash), none of the
-    guards run: depending on how Claude Code treats a hook that can't start, calls either go through
-    unchecked or are blocked. v0.1 supports macOS and Linux. On Windows, run the agent and the whole
-    game inside WSL2, which hasn't been tested yet.
+13. **The guards need a POSIX shell (sh).** Every hook is started with `sh`. On Windows that means Git
+    Bash or WSL: without either, a hook can't start, and depending on the Claude Code version that
+    either blocks every call the hook watches (for key-guard, nearly every tool) or lets calls through
+    unchecked. The doctor checks for it on
+    Windows. v0.1 supports macOS and Linux; Windows with Git Bash or WSL2 hasn't been tested yet.
 
-14. **Commands that skills run by themselves may skip the hooks.** Skills and command files can run a
-    shell command while they load (a `!` line). Claude Code may not send those through PreToolUse
-    hooks. This package's own skills don't use that feature; be careful with other skills installed
-    next to it.
+14. **Commands that skills run by themselves skip the hooks.** Skills and command files can run a
+    shell command while they load (a `!` line), and those don't go through PreToolUse hooks (Claude
+    Code 2.1.283 has no hook event for them). Inside a game, `.claude/settings.json` sets
+    `disableSkillShellExecution: true` and guard-integrity stops Claude adding project skills, commands
+    or agents. Outside a game nothing turns it off: this package's own skills don't use the feature,
+    but be careful with other skills installed next to it (you can set `disableSkillShellExecution` in
+    your own settings).
 15. **Unreadable commands are blocked only when they look sensitive.** When a command runs a script
     the guards can't read (from standard input, a computed name or an unknown wrapper), they block it
     if it mentions Solana tools, keys, mainnet, packages or the guard files, and let other commands
     through, so ordinary work isn't stopped.
+16. **A hook that can't start doesn't block on macOS and Linux.** `run.sh` blocks (exit 2) when Node
+    is missing or crashes, but if `run.sh` itself can't be started (a moved plugin folder after an
+    update, or a game without `scripts/guard/`), or a hook times out, Claude Code may treat that as a
+    non-blocking error and let the call go ahead (not verified on every version). Claude Code 2.1.283 has no per-hook setting to change
+    that (`onFailure` exists only for managed policy helpers). Run `/solana-games:doctor` after updates.
+17. **A user-level switch can still turn the plugin off.** Each game's settings pin
+    `disableAllHooks: false`, so a user-level `disableAllHooks: true` doesn't switch the game's own
+    hooks off, and guard-integrity stops Claude from changing that setting or disabling the plugin.
+    You can still do either yourself, and a managed policy can override both.
 
 ## Key custody principles
 

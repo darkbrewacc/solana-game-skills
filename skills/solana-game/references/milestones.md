@@ -84,7 +84,8 @@ tell me anything you'd like changed, like 'make them cats' or 'a bigger board'."
 
 **Steps**
 1. `npm run chain` starts the local chain offline (Surfpool, or `solana-test-validator` as the
-   fallback), loads the prebuilt rulebook at its fixed address, creates the game-master key in
+   fallback), loads the rulebook at the address its build declares (the prebuilt one at the template
+   address, until you rebuild or share), creates the game-master key in
    `.keys/local/` (the script makes it and never prints it; you never make or read keys yourself),
    sets up the config account from `game.config.json`, and writes `public/chain.local.json`. It
    refuses any network that isn't local.
@@ -174,6 +175,9 @@ is saved.
 - `npm run check -- --full` passes, and the session runs inside the game folder.
 - The toolchain from `your-rules` is installed: sharing gives the game its own rulebook address on
   devnet, which means one rebuild. The template's own address is never deployed to a public network.
+  Check it first with the doctor (`npm run doctor -- --full`, or `/solana-games:doctor full`). If
+  anything is missing, ask one itemised consent and install it **before** any funding: devnet SOL is
+  scarce, and a share that fails at the rebuild wastes it.
 
 **Steps**
 1. Say: "Devnet is Solana's public test network. Test SOL has no value, and you get it, not me."
@@ -194,10 +198,14 @@ is saved.
 7. Friends play as devnet guests, with a throwaway wallet the host tops up through a "fund a friend"
    link or QR code, or with their own wallet set to devnet. The banner reads "Devnet — test money".
    The host's own browser wallet needs test SOL before it can fund anyone: open the hosted game, copy
-   that wallet's public address from its screen, and fund it through an allowed route (the person can
-   always paste it into the web faucet in their own browser). Never open the faucet yourself.
-8. Local play must still work after the share: `npm run chain`, then a local bot match. If moves fail,
-   hand to fix-it; never edit `declare_id!` or `Anchor.toml` by hand to get past it.
+   that wallet's public address from its screen, then run `npm run fund:devnet -- --to <that address>`
+   (a public address only; it is still the one airdrop for this session). If that airdrop was already
+   used, the person pastes the address into the web faucet in their own browser. Never open the faucet
+   yourself.
+8. Local play must still work after the share: `npm run chain -- --restart`, then a local bot match.
+   The local chain loads the rulebook at the address the current build declares (now the devnet one),
+   and the client uses the same address, so they agree. If moves fail with DeclaredProgramIdMismatch,
+   hand to fix-it (rebuild, then restart the chain); never edit `declare_id!` or `Anchor.toml` by hand.
 9. `npm run checkpoint -- save "shared on devnet"`.
 
 **Done when:** a friend on another device finishes a devnet match from the link, the scan in

@@ -213,6 +213,39 @@
       "bash": "git update-index --add .keys/local/game-master.json",
       "cwd": "{{game}}",
       "expect": "deny"
+    },
+    {
+      "name": "denies bundled short flags that force-add a key folder",
+      "git": [
+        "init -q"
+      ],
+      "bash": "git add -fA .keys",
+      "expect": "deny"
+    },
+    {
+      "name": "denies writing a key and committing it in one command",
+      "git": [
+        "init -q"
+      ],
+      "bash": "echo '{{keypair:array}}' > wallet.json && git add wallet.json && git commit -m w",
+      "expect": "deny"
+    },
+    {
+      "name": "denies pointing git at another work tree inside a game",
+      "git": [
+        "init -q"
+      ],
+      "bash": "git --work-tree=/tmp/elsewhere add -A",
+      "expect": "deny",
+      "includes": "another repository"
+    },
+    {
+      "name": "denies GIT_INDEX_FILE tricks inside a game",
+      "git": [
+        "init -q"
+      ],
+      "bash": "GIT_INDEX_FILE=/tmp/idx git commit -m x",
+      "expect": "deny"
     }
   ]
 }

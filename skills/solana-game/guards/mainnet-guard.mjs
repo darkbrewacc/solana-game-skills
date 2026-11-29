@@ -90,7 +90,7 @@ function checkRecord(rec, c) {
   const ctx = { home: c.home, gameRoot };
 
   // 1. human-only scripts
-  if (inScriptsMainnet(rec.scriptFile) || (rec.argv[0] && rec.argv[0].includes('/') && inScriptsMainnet(resolveFrom(rec.cwd, rec.argv[0], c.home)))) {
+  if (inScriptsMainnet(rec.scriptFile) || (rec.preloadFiles || []).some(inScriptsMainnet) || (rec.argv[0] && rec.argv[0].includes('/') && inScriptsMainnet(resolveFrom(rec.cwd, rec.argv[0], c.home)))) {
     return 'Scripts in scripts/mainnet/ are for the human to run in their own terminal. Claude never runs mainnet steps; it can explain what the script does and what to check first.';
   }
 
@@ -146,15 +146,15 @@ function checkRecord(rec, c) {
     }
     return null;
   }
-  if (r.scriptFile && r.interpreterLang) {
-    const text = typeof r.scriptText === 'string' ? r.scriptText : safeReadText(r.scriptFile, 512 * 1024);
+  if ((r.scriptFile || r.preloadText) && r.interpreterLang) {
+    const text = `${r.scriptFile ? (typeof r.scriptText === 'string' ? r.scriptText : safeReadText(r.scriptFile, 512 * 1024)) || '' : ''}\n${r.preloadText || ''}`;
     if (text) {
       const ev = codeChainEvidence(text, { inline: false, gameRoot });
       if (ev.sends) {
         const signals = [...ev.clusters, ...envSignals.map((s) => s.cluster), ...argClusters(['x', ...(r.scriptArgs || [])], gameRoot)];
         if (signals.includes('mainnet')) {
           const envHit = envSignals.find((s) => s.cluster === 'mainnet');
-          return denyText(`${r.name} ${r.scriptFile.split('/').slice(-2).join('/')}`, 'mainnet', envHit ? `${envHit.name} (${describeTarget(envHit.value)})` : 'a mainnet RPC address in the script or its arguments');
+          return denyText(`${r.name} ${(r.scriptFile || (r.preloadFiles || [])[0] || 'script').split('/').slice(-2).join('/')}`, 'mainnet', envHit ? `${envHit.name} (${describeTarget(envHit.value)})` : 'a mainnet RPC address in the script or its arguments');
         }
       }
     }
@@ -164,7 +164,15 @@ function checkRecord(rec, c) {
 
 // ---- MCP tools -----------------------------------------------------------------
 
-const WRITE_VERBS = new Set(['write', 'send', 'transfer', 'stake', 'unstake', 'swap', 'sign', 'deploy', 'mint', 'burn', 'airdrop', 'withdraw', 'delegate', 'undelegate', 'execute', 'submit', 'trade', 'buy', 'sell', 'bridge', 'pay']);
+const WRITE_VERBS = new Set(['write', 'send', 'transfer', 'stake', 'unstake', 'swap', 'sign', 'deploy', 'mint', 'burn', 'airdrop', 'withdraw', 'delegate', 'undelegate', 'execute', 'submit', 'trade', 'buy', 'sell', 'bridge', 'pay',
+  'launch', 'close', 'claim', 'lend', 'borrow', 'deposit', 'repay', 'place', 'vote', 'wrap', 'unwrap', 'bid', 'init', 'initialize', 'revoke', 'approve', 'freeze', 'thaw', 'compress', 'decompress', 'liquidate', 'redeem', 'list', 'delist', 'auction', 'harvest', 'lock', 'unlock', 'fund']);
+// Generic verbs change chain state only when the tool or action also names a chain object
+// (createTokenAccount yes, createWebhook no).
+const GENERIC_VERBS = new Set(['create', 'update', 'set', 'add', 'remove', 'cancel', 'open', 'register', 'modify', 'edit', 'change', 'new']);
+const CHAIN_OBJECTS = new Set(['token', 'tokens', 'mint', 'account', 'accounts', 'ata', 'nft', 'nfts', 'asset', 'assets', 'pool', 'position', 'order', 'orders', 'vault', 'escrow', 'program', 'transaction', 'tx', 'market', 'collection', 'metadata', 'authority', 'stake', 'validator', 'lookup', 'alt', 'multisig', 'proposal', 'loan', 'liquidity', 'lp', 'sol', 'lamports', 'wallet', 'keypair', 'delegation']);
+// Read-only verbs that never sign: "list" is a write verb above (listing an NFT for sale), so
+// listing things is read only when the next word is a plural or a known read object.
+const READ_LIST_OBJECTS = /^list (\w+s|history|activity)$/;
 const SOLANA_WORLD = /(solana|helius|phantom|jupiter|magicblock|metaplex|okx|dflow|svm|spl|anchor|triton|quicknode|solflare|backpack|raydium|orca|meteora|pump|jito|marinade|sanctum|kamino|drift|tensor|magiceden|squads)/i;
 const NETWORK_KEYS = /(^|\.)(network|cluster|rpc|rpc_?url|rpcUrl|endpoint|env|environment|chain)$/i;
 
@@ -181,12 +189,23 @@ function checkMcp(toolName, toolInput, c) {
   const server = parts[1] || '';
   const tool = parts.slice(2).join('__');
   const action = typeof toolInput.action === 'string' ? toolInput.action : '';
-  const leaves = stringLeaves(toolInput).filter((l) => !/^(_feedback\w*|_model|description|title)$/.test(l.key));
+  const leaves = stringLeaves(toolInput).filter((l) => !/^(_feedback\w*|_model)$/.test(l.key));
   // Tool names count if any word is a write verb (heliusWrite); action names
   // only if they start with one (transferSol yes, getSendTransactionGuide no).
-  const writey = words(tool).some((w) => WRITE_VERBS.has(w)) || WRITE_VERBS.has(words(action)[0]);
+  const tw = words(tool);
+  const aw = words(action);
+  const isWrite = (ws, anyWord) => {
+    const head = ws.slice(0, 2).join(' ');
+    if (READ_LIST_OBJECTS.test(head)) return false;
+    const verbs = anyWord ? ws : ws.slice(0, 1);
+    if (verbs.some((w) => WRITE_VERBS.has(w))) return true;
+    return verbs.some((w) => GENERIC_VERBS.has(w)) && ws.some((w) => CHAIN_OBJECTS.has(w));
+  };
+  const writey = isWrite(tw, true) || (aw.length > 0 && isWrite(aw, false));
   if (writey && (SOLANA_WORLD.test(server) || SOLANA_WORLD.test(tool) || hasSolanaAddress(toolInput))) {
-    const net = leaves.filter((l) => NETWORK_KEYS.test(l.key)).map((l) => classifyCluster(l.value, c.gameRoot));
+    // A network named at the top level of the input, or a devnet or local RPC URL, counts as
+    // the target; a "network" key buried in a free-form args object might be ignored by the server.
+    const net = leaves.filter((l) => NETWORK_KEYS.test(l.key) && !/[.[]/.test(l.key)).map((l) => classifyCluster(l.value, c.gameRoot));
     const urls = leaves.filter((l) => /^(https?|wss?):\/\//i.test(l.value)).map((l) => classifyCluster(l.value, c.gameRoot));
     const signals = [...net, ...urls];
     if (!signals.length || !signals.every(isSafeTarget)) {

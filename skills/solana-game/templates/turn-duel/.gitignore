@@ -28,3 +28,8 @@ public/chain.local.json
 .solana-game/logs/
 .solana-game/test-ledger/
 public/chain.devnet.json.bak
+
+# Personal and tool secrets
+.envrc
+.npmrc
+.claude/settings.local.json

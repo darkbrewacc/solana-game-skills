@@ -42,7 +42,14 @@ function listGames(home) {
 runGuard('session-status', (ctx) => {
   const candidates = [ctx.cwd, process.env.CLAUDE_PROJECT_DIR].filter(Boolean);
   const root = candidates.map((p) => findGameRoot(p)).find(Boolean);
-  if (root) return addContext('SessionStart', statusLine(root, ctx.home));
+  if (root) {
+    let line = statusLine(root, ctx.home);
+    // Claude Code loads project hooks only from the folder it was opened in, so a session in a
+    // game subfolder runs without the game's own guards and deny rules.
+    const launch = path.resolve(process.env.CLAUDE_PROJECT_DIR || ctx.cwd);
+    if (launch !== path.resolve(root)) line += ` · warning: this session was opened in ${path.relative(root, launch) || '.'} inside the game, so the game's own guards did not load. Open Claude Code in ${root} before any chain or devnet step`;
+    return addContext('SessionStart', line);
+  }
   const games = listGames(ctx.home);
   if (games.length) {
     const shown = games.slice(0, 8).join(', ');

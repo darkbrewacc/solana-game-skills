@@ -134,7 +134,7 @@ async function start(flags) {
   const testValidator = which('solana-test-validator');
   if (!surfpool && !testValidator) {
     console.log('No local chain tool is installed (Surfpool or solana-test-validator). Practice mode still works: npm run dev.');
-    console.log('To install the pinned Surfpool, run the doctor: /solana-games:doctor full (it asks before installing anything).');
+    console.log('To install the pinned Surfpool, run the doctor: npm run doctor -- --full (or /solana-games:doctor full in Claude Code). It prints the exact commands and installs nothing itself.');
     return 1;
   }
 

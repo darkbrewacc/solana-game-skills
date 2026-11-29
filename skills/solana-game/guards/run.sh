@@ -103,11 +103,13 @@ find_node() {
 }
 
 # The same patterns as lib/sensitive.mjs (the tests check they agree).
-NOISE='"(transcript_path|cwd|session_id|permission_mode|hook_event_name|prompt_id|scratchpad_dir|agent_id|agent_type|effort|session_title|model|tool_use_id|source|stop_hook_active|title|description|_feedback|_feedbackTool|_model)"[[:space:]]*:[[:space:]]*("([^"\\]|\\.)*"|true|false|null)'
+NOISE='"(transcript_path|cwd|session_id|permission_mode|hook_event_name|prompt_id|scratchpad_dir|agent_id|agent_type|effort|session_title|model|tool_use_id|source|stop_hook_active|_feedback|_feedbackTool|_model)"[[:space:]]*:[[:space:]]*("([^"\\]|\\.)*"|true|false|null)'
+SHELL_TOOL='"tool_name"[[:space:]]*:[[:space:]]*"(Bash|Monitor|PowerShell)"'
+SHELL_NOISE='"(title|description)"[[:space:]]*:[[:space:]]*("([^"\\]|\\.)*"|true|false|null)'
 CLI_RE='(^|[^A-Za-z0-9_./@-])(solana|solana-keygen|spl-token|anchor|sugar|metaboss|mplx)([[:space:]"'"'"';|&)]|\\[nrt]|$)'
-TOOL_RE='\.keys/|id\.json|keypair|\.config/solana|\.env\.production|mainnet|sendtransaction|sendbundle|heliuswrite|faucet\.solana\.com|private key|seed phrase|recovery phrase|secret key|mnemonic|\.claude/settings|\.githooks|scripts/guard|scripts/mainnet|tests/security|security\.rs|\.solana-game/(lock|last-check)|solana-games/node-path|@solana/web3\.js|@coral-xyz/anchor|@anchor-lang/core|solana-bankrun|kit-plugin-(payer|airdrop)|@solana/kit-plugins|@solana/(client|react-hooks)|bolt-(lang|cli|sdk)|gum-react-sdk|ephemeral-rollups-sdk|create-solana-dapp|brew[[:space:]]+install[[:space:]]+solana|api[-_]?key='
+TOOL_RE='\.keys/|id\.json|keypair|\.config/solana|\.env\.production|mainnet|sendtransaction|sendbundle|heliuswrite|faucet\.solana\.com|private key|seed phrase|recovery phrase|secret key|mnemonic|\.claude/settings|\.claude/(skills|commands|agents)|\.githooks|scripts/guard|scripts/mainnet|scripts/(check|scan)\.mjs|tests/security|security\.rs|\.security\.(test|spec)\.|security\.(test|spec)\.|\.solana-game/(lock|last-check)|solana-games/node-path|@solana/web3\.js|@coral-xyz/anchor|@anchor-lang/core|solana-bankrun|kit-plugin-(payer|airdrop)|@solana/kit-plugins|@solana/(client|react-hooks)|bolt-(lang|cli|sdk)|gum-react-sdk|ephemeral-rollups-sdk|create-solana-dapp|brew[[:space:]]+install[[:space:]]+solana|api[-_]?key='
 SECRETS_RE='private key|seed phrase|recovery phrase|secret key|mnemonic'
-KEYSHAPE_RE='\[([[:space:]]|\\[nrt])*[0-9]{1,3}(([[:space:]]|\\[nrt])*,([[:space:]]|\\[nrt])*[0-9]{1,3}){31,}|[1-9A-HJ-NP-Za-km-z]{80,}|[0-9a-fA-F]{128}'
+KEYSHAPE_RE='\[([[:space:]]|\\[nrt])*[0-9]{1,3}(([[:space:]]|\\[nrt])*,([[:space:]]|\\[nrt])*[0-9]{1,3}){31,}|[1-9A-HJ-NP-Za-km-z]{80,}|[0-9a-fA-F]{128}|([0-9]{1,3}([[:space:]]|\\[nrt])+){31,}[0-9]{1,3}|((0x)?[0-9a-fA-F]{2}[,: ]+){31,}(0x)?[0-9a-fA-F]{2}|(\\+x[0-9a-fA-F]{2}){32,}'
 TWELVE_RE='([a-z]{3,8}[[:space:],]+){11,}[a-z]{3,8}'
 
 looks_sensitive() {
@@ -115,6 +117,7 @@ looks_sensitive() {
   command -v grep >/dev/null 2>&1 || return 0
   if command -v sed >/dev/null 2>&1; then
     text=$(printf '%s' "$input" | sed -E "s/$NOISE//g")
+    if printf '%s' "$input" | grep -Eq "$SHELL_TOOL"; then text=$(printf '%s' "$text" | sed -E "s/$SHELL_NOISE//g"); fi
   else
     text=$input
   fi

@@ -16,7 +16,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { parseArgs } from 'node:util';
 
 import { findGameRoot, findSyncedFolder, syncedFolderReason } from './lib/folders.mjs';
 import { compareToolsTags, compareVersions, extractVersion, loadStack, parseVersion, STACK_FILE, versionAtLeast } from './lib/stack.mjs';
@@ -181,8 +180,25 @@ function windowsNote() {
 // ---------------------------------------------------------------------------------------------
 // Fixes
 
+/** Linux on ARM64: Anza, Anchor and Surfpool publish no ready-made builds of the pinned releases for it. */
+export function isLinuxArm64(sys) {
+  return sys.platform === 'linux' && sys.arch === 'arm64';
+}
+
+function linuxArm64Note(tool, source) {
+  return {
+    steps: [
+      `${tool} publishes no ready-made Linux ARM64 build of the pinned release, so no download will work on this computer.`,
+      'Your options: build it from source with cargo (slow, and only if its makers document that), or build on an x64 machine. Practice mode keeps working either way.',
+    ],
+    commands: [],
+    source,
+  };
+}
+
 export function solanaFix(sys, stack) {
   if (sys.platform === 'win32') return windowsNote();
+  if (isLinuxArm64(sys)) return linuxArm64Note('Anza (the Solana CLI)', SOURCES.solana);
   const pinned = stack.toolchain.solana.pinned;
   const commands = [];
   const steps = [];
@@ -203,6 +219,7 @@ export function solanaFix(sys, stack) {
 
 export function anchorFix(sys, stack) {
   if (sys.platform === 'win32') return windowsNote();
+  if (isLinuxArm64(sys)) return linuxArm64Note('Anchor', SOURCES.anchor);
   const anchor = stack.toolchain.anchor;
   const pinned = anchor.pinned;
   const repo = anchor.repo;
@@ -211,7 +228,10 @@ export function anchorFix(sys, stack) {
     return {
       steps: [`Anchor ${pinned} is already installed with avm (the Anchor version manager). Run one of these: the first switches your anchor command to it; the second points only the game scripts at it.`],
       commands: [`avm use ${pinned}`, `export ANCHOR_BIN="$HOME/.avm/bin/anchor-${pinned}"`],
-      after: ['To keep ANCHOR_BIN after you close the terminal, add that export line to ~/.zshrc or ~/.bashrc.'],
+      after: [
+        'To keep ANCHOR_BIN after you close the terminal, add that export line to ~/.zshrc or ~/.bashrc.',
+        'Install the pinned Solana release before you run anchor by hand, and set NO_DNA=1 when you do: when solana is missing, avm downloads and runs a Solana installer of its own choosing.',
+      ],
       source: SOURCES.anchor,
     };
   }
@@ -219,6 +239,7 @@ export function anchorFix(sys, stack) {
     return {
       steps: [`Install and switch to Anchor ${pinned} with avm (the Anchor version manager):`],
       commands: [`avm install ${pinned}`, `avm use ${pinned}`],
+      after: ['Install the pinned Solana release first, and set NO_DNA=1 whenever you run anchor: when solana is missing, avm downloads and runs a Solana installer of its own choosing.'],
       source: SOURCES.anchor,
     };
   }
@@ -241,6 +262,7 @@ export function surfpoolFix(sys, stack) {
   const sp = stack.toolchain.surfpool;
   const asset = surfpoolAsset(sys);
   const source = `${sp.repo}/releases/tag/v${sp.pinned}`;
+  if (!asset && isLinuxArm64(sys)) return linuxArm64Note('Surfpool', source);
   if (!asset) {
     return {
       steps: [`Download the Surfpool ${sp.pinned} file for your computer (${platformLabel(sys)}) from the release page below, unpack it, and move the surfpool program into a folder on your PATH, such as ~/.local/bin.`],
@@ -352,6 +374,14 @@ export function checkFolder(sys, gameRoot) {
   return result('folder', 'Folder', 'ok', 'Folder: not inside iCloud, Dropbox, OneDrive or Google Drive', { found: null });
 }
 
+/** Windows: the Claude Code guards run through sh, which comes with Git Bash (or use WSL). */
+export function checkGuardShell(sys) {
+  if (sys.which('sh') || sys.which('bash')) return result('guards-shell', 'Guard shell', 'ok', 'A POSIX shell (sh) is available for the safety guards.');
+  return result('guards-shell', 'Guard shell', 'fail', 'The solana-games safety guards run through sh, which is missing. Without it Claude Code blocks every tool call the guards watch. Install Git for Windows (it brings Git Bash), or work inside WSL.', {
+    fix: { steps: ['Install Git for Windows, which includes Git Bash, then restart Claude Code. Or run Claude Code inside WSL.'], commands: [], source: SOURCES.gitWindows },
+  });
+}
+
 export function checkSurfpool(sys, stack) {
   const sp = (stack.toolchain && stack.toolchain.surfpool) || {};
   const r = sys.run('surfpool', ['--version']);
@@ -411,6 +441,15 @@ export function checkRust(sys, stack) {
       };
     }
     if (installed) detail += `; Rust ${channel} for games is installed`;
+  } else if (channel && rustc && parseVersion(rustc) && parseVersion(channel)) {
+    // No rustup: rust-toolchain.toml is ignored and every build uses this Rust as it is.
+    const fix = { steps: ['Install Rust with rustup. A system Rust (for example from apt or Homebrew) ignores the rust-toolchain.toml file that pins the version games build with:'], commands: [], source: SOURCES.rust };
+    if (compareVersions(rustc, channel) < 0) {
+      return { check: result('rust', 'Rust', 'fail', `${detail}, without rustup. Games need Rust ${channel} or later, and without rustup the pinned version in rust-toolchain.toml is ignored.`, { found: rustc, want: channel, fix }), facts };
+    }
+    if (rustc !== channel) {
+      return { check: result('rust', 'Rust', 'warn', `${detail}, without rustup. Games pin Rust ${channel}; this Rust is newer and may work, but rust-toolchain.toml is ignored without rustup.`, { found: rustc, want: channel, fix }), facts };
+    }
   }
   return { check: result('rust', 'Rust', 'ok', detail, { found: rustc, want: channel }), facts };
 }
@@ -583,12 +622,22 @@ export const TRAP_DETECTORS = Object.freeze({
     if (ctx.sbf.rustc && parseVersion(ctx.sbf.rustc) && compareVersions(ctx.sbf.rustc, floor) < 0) {
       hits.push(`cargo-build-sbf builds with Rust ${ctx.sbf.rustc} (platform-tools ${ctx.sbf.platformTools || 'unknown'}), which cannot read edition2024 crates (they need Rust ${shortFloor} or later).`);
     }
-    if (ctx.rust.rustc && parseVersion(ctx.rust.rustc) && compareVersions(ctx.rust.rustc, floor) < 0) {
-      hits.push(`Your Rust is ${ctx.rust.rustc}, which cannot read edition2024 crates (they need Rust ${shortFloor} or later).`);
-    }
+    // Only the platform-tools Rust: the host Rust is judged by the Rust check, because a game's
+    // rust-toolchain.toml picks the host version, and installing Solana cannot change it.
     if (hits.length) return { detected: true, evidence: hits.join(' ') };
-    if (!ctx.sbf.rustc && !ctx.rust.rustc) return { detected: null, evidence: 'Not checked: neither cargo-build-sbf nor rustc reported a Rust version.' };
-    return { detected: false, evidence: `Rust versions are ${shortFloor} or later.` };
+    if (!ctx.sbf.rustc) return { detected: null, evidence: 'Not checked: cargo-build-sbf did not report its Rust version.' };
+    return { detected: false, evidence: `cargo-build-sbf builds with Rust ${ctx.sbf.rustc}, which is ${shortFloor} or later.` };
+  },
+  'avm-auto-solana': (ctx) => {
+    const sys = ctx.sys;
+    const avm = !!sys.which('avm') || sys.exists(joinPath(sys, sys.home, '.avm', 'bin'));
+    if (!avm) return { detected: false, evidence: 'avm (the Anchor version manager) is not installed.' };
+    if (!ctx.solana.found) return { detected: true, evidence: 'avm is installed but the Solana CLI is not on PATH. Running anchor now would make avm download and run a Solana installer of its own choosing.' };
+    const pinned = ctx.stack.toolchain.solana.pinned;
+    if (ctx.solana.version && pinned && ctx.solana.version !== pinned && !(ctx.stack.toolchain.solana.knownGood || []).includes(ctx.solana.version)) {
+      return { detected: true, evidence: `avm is installed and the solana on PATH is ${ctx.solana.version}, not the pinned ${pinned}. avm may switch Solana versions when anchor runs.` };
+    }
+    return { detected: false, evidence: 'avm is installed and the pinned Solana CLI is on PATH.' };
   },
   'sbf-sbpf-rename': (ctx) => {
     const pt = ctx.stack.toolchain.platformTools || {};
@@ -698,6 +747,7 @@ export function runDoctor(options = {}) {
   checks.push(safe('git', 'git', () => checkGit(sys, stack)));
   checks.push(safe('disk', 'Disk space', () => checkDisk(sys)));
   checks.push(safe('folder', 'Folder', () => checkFolder(sys, gameRoot)));
+  if (sys.platform === 'win32') checks.push(safe('guards-shell', 'Guard shell', () => checkGuardShell(sys)));
   checks.push(safe('surfpool', 'Surfpool', () => checkSurfpool(sys, stack)));
 
   let traps = [];
@@ -805,7 +855,7 @@ It installs nothing.
 export function main(argv = process.argv.slice(2)) {
   let values;
   try {
-    ({ values } = parseArgs({ args: argv, options: { full: { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } }, strict: true, allowPositionals: false }));
+    values = parseFlags(argv);
   } catch (err) {
     process.stderr.write(`${err.message}\n\n${USAGE}`);
     return 2;
@@ -817,6 +867,18 @@ export function main(argv = process.argv.slice(2)) {
   const report = runDoctor({ full: !!values.full });
   process.stdout.write(values.json ? `${JSON.stringify(report, null, 2)}\n` : renderText(report));
   return report.ok ? 0 : 1;
+}
+
+// --full, --json and --help only, parsed by hand: Node too old for the util module helper can still run this.
+export function parseFlags(argv) {
+  const values = { full: false, json: false, help: false };
+  for (const arg of argv) {
+    if (arg === '--full') values.full = true;
+    else if (arg === '--json') values.json = true;
+    else if (arg === '--help' || arg === '-h') values.help = true;
+    else throw new Error(`Unknown option: ${arg}`);
+  }
+  return values;
 }
 
 function isMain() {

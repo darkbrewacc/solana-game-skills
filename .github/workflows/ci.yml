@@ -93,9 +93,11 @@ jobs:
         run: |
           claude --version
           npm run validate
-      - name: Validate the plugin, its skills and commands
-        # The repo-root check above only reads marketplace.json; this one reads plugin.json and
-        # every skill and command, strictly, apart from the warnings tools/validate-plugin.mjs accepts.
+      - name: Validate the plugin manifest and metadata
+        # The repo-root check above only reads marketplace.json; this one reads plugin.json strictly,
+        # apart from the warnings tools/validate-plugin.mjs accepts. It does not check skill or
+        # command frontmatter (as of Claude Code 2.1.283 it passes broken YAML there): skills are
+        # checked by tools/lint-skills.mjs and commands by evals/lint.mjs, both in npm run lint.
         run: npm run validate:plugin
 
   template:

@@ -5,7 +5,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { generateKeyPairSync, randomBytes } from 'node:crypto';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
@@ -239,4 +239,13 @@ test('the command line exits 2 with usage when no link is given, and prints JSON
   });
   assert.equal(child.status, 0);
   assert.equal(JSON.parse(child.out).ok, true);
+});
+
+test('runs (and prints its usage) when started through a symlinked folder', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'check-link-link-'));
+  const link = path.join(dir, 'scripts');
+  symlinkSync(path.dirname(SCRIPT), link, 'dir');
+  const r = spawnSync(process.execPath, [path.join(link, 'check-link.mjs'), '--help'], { encoding: 'utf8' });
+  rmSync(dir, { recursive: true, force: true });
+  assert.match(r.stdout + r.stderr, /Usage: node check-link\.mjs/);
 });

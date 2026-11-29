@@ -18,7 +18,7 @@ import path from 'node:path';
 /** Paths that check.mjs and done-guard watch. */
 export const WATCHED_PATHS = Object.freeze(['programs/turn_duel/src/', 'src/kernel/', 'src/generated/']);
 /** Paths behind lock.json "guardsHash". */
-export const GUARD_PATHS = Object.freeze(['scripts/guard/', '.claude/settings.json', '.githooks/pre-commit']);
+export const GUARD_PATHS = Object.freeze(['scripts/guard/', '.claude/settings.json', '.githooks/pre-commit', 'scripts/scan.mjs', 'scripts/check.mjs', 'scripts/lib/game.mjs', '.claude/skills/', '.claude/commands/', '.claude/agents/']);
 /** Paths behind lock.json "kernelHash": the template kernel, so an upgrade can tell whether it was edited. */
 export const KERNEL_PATHS = Object.freeze(['src/kernel/']);
 

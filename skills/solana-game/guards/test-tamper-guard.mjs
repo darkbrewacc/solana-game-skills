@@ -14,7 +14,7 @@ import { fileTargets, analyzeCommands, gameRootsForCall, unknownSensitiveReason 
 import { effectsOf, effectTouches } from './lib/effects.mjs';
 import { findGameRoot, toPosix, readTextFile, isFile } from './lib/fsutil.mjs';
 import { looksSensitive } from './lib/sensitive.mjs';
-import { isSecurityTest, loosening, manifestProblem } from './lib/sectests.mjs';
+import { isSecurityTest, loosening, manifestProblem, securityTestNames, configDropsSecurityTests } from './lib/sectests.mjs';
 
 const MSG_TAIL = "Security tests are how the game proves attackers and cheaters are stopped, so they are never deleted, skipped or loosened to get a green result. Fix the code so the test passes, or explain to the human why the test is wrong. Adding new tests is always fine.";
 
@@ -48,6 +48,14 @@ function securityFiles(root) {
   return out;
 }
 
+const TEST_CONFIG = /(^|\/)(vitest|vite|jest|mocha|playwright)\.config\.[cm]?[jt]s$|(^|\/)\.mocharc(\.\w+)?$|(^|\/)package\.json$|(^|\/)Cargo\.toml$/;
+
+function namesIn(root) {
+  const names = new Set();
+  for (const p of securityFiles(root)) for (const n of securityTestNames(readTextFile(p, 1024 * 1024) || '')) names.add(n);
+  return names;
+}
+
 function relIn(root, p) {
   return toPosix(path.relative(root, p));
 }
@@ -75,6 +83,13 @@ runGuard('test-tamper-guard', (ctx) => {
     const root = findGameRoot(f.path);
     if (!root) continue;
     const rel = relIn(root, f.path);
+    if (TEST_CONFIG.test(rel) && f.kind === 'write') {
+      const before = isFile(f.path) ? readTextFile(f.path, 1024 * 1024) : '';
+      const after = Array.isArray(f.edits) ? (applyEdits(before || '', f.edits) ?? f.edits.map((e) => e.new).join('\n')) : String(f.content ?? '');
+      const line = configDropsSecurityTests(before, after);
+      if (line) return ctx.deny(`That change to ${rel} would leave security tests out of the test run (${line.slice(0, 80)}). ${MSG_TAIL}`);
+      continue;
+    }
     if (!isSecurityTest(rel)) continue;
     if (f.kind === 'delete') return ctx.deny(`That would delete or move the security test ${rel}. ${MSG_TAIL}`);
     const before = isFile(f.path) ? readTextFile(f.path, 4 * 1024 * 1024) : null;
@@ -96,12 +111,21 @@ runGuard('test-tamper-guard', (ctx) => {
     if (a.truncated && looksSensitive(a.command, 'test-tamper-guard')) return ctx.deny(`That command is too long or nested for the security-test check to follow. Split it into smaller commands. ${MSG_TAIL}`);
     for (const rec of a.records) {
       if (rec.name === 'cargo' && rec.argv.includes('test')) {
-        const skips = rec.argv.filter((x, i) => rec.argv[i - 1] === '--skip' || x.startsWith('--skip='));
-        if (skips.some((s) => /secur/i.test(s))) return ctx.deny(`That skips the security tests while testing. ${MSG_TAIL}`);
+        const skips = rec.argv.filter((x, i) => rec.argv[i - 1] === '--skip' || x.startsWith('--skip=')).map((s) => s.replace(/^--skip=/, ''));
+        // cargo's --skip drops every test whose name contains the text
+        const names = skips.length ? [...new Set(roots.flatMap((r) => [...namesIn(r)]))] : [];
+        if (skips.some((s) => /secur/i.test(s) || names.some((n) => n.includes(s)))) return ctx.deny(`That skips security tests while testing. ${MSG_TAIL}`);
       }
       if (['vitest', 'jest', 'mocha'].includes(rec.name) || (['npx', 'pnpm', 'yarn', 'bun'].includes(rec.wrappers[0]) && ['vitest', 'jest'].includes(rec.name))) {
         const vals = rec.argv.filter((x, i) => /^--(exclude|testPathIgnorePatterns|ignore)/.test(rec.argv[i - 1] || '') || /^--(exclude|testPathIgnorePatterns|ignore)=/.test(x));
-        if (vals.some((s) => /secur/i.test(s))) return ctx.deny(`That leaves the security tests out of the run. ${MSG_TAIL}`);
+        const secRels = vals.length ? roots.flatMap((r) => securityFiles(r).map((p) => relIn(r, p))) : [];
+        const hits = (v) => {
+          const pat = v.replace(/^--[\w-]+=/, '').replace(/^\.\//, '').replace(/\/$/, '');
+          if (pat.replace(/[*?]/g, '').length < 2) return pat.includes('*') || pat.includes('?');
+          const re = new RegExp(`(^|/)${pat.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\u0000').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]').replace(/\u0000/g, '.*')}(/|$)`);
+          return secRels.some((rel) => re.test(rel) || rel.includes(pat));
+        };
+        if (vals.some((s) => /secur/i.test(s) || hits(s))) return ctx.deny(`That leaves the security tests out of the run. ${MSG_TAIL}`);
       }
       for (const e of effectsOf(rec, home)) {
         if (e.kind !== 'write' && e.kind !== 'delete') continue;

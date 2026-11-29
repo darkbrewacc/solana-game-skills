@@ -2,7 +2,7 @@
 
 Read this before you edit `src/kernel/` or add a chain call. It holds the game rules the kernel must
 keep. For general kit APIs ask `solana-dev-skill`; without it, use the fallback card
-`skills/solana-game/cards/kit-client.md`. If the game's kernel and this page disagree, the kernel's
+the solana-game skill's `cards/kit-client.md` (`../../solana-game/cards/kit-client.md` from this file). If the game's kernel and this page disagree, the kernel's
 code and tests win: read the folder first, because the template's file and function names are the
 source of truth, not this page.
 

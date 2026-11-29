@@ -512,7 +512,11 @@ export function summary({ ok, problems, counts }) {
   return `${head}\nFound ${problems.length} problem${problems.length === 1 ? '' : 's'}:\n${problems.map((p) => `  - ${p}`).join('\n')}`;
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+let isMain = false;
+try {
+  // real paths on both sides: Node resolves import.meta.url through symlinks
+  isMain = !!process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+} catch { /* not run directly */ }
 if (isMain) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const result = lintRepo(root);

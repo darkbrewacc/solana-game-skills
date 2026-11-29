@@ -307,6 +307,11 @@ describe('run.sh and lib/sensitive.mjs agree on what looks sensitive', () => {
     ['paste-guard', `{"prompt":"${'abandon '.repeat(11)}about"}`],
     ['paste-guard', '{"prompt":"deploy to mainnet please"}'],
     ['rpc-key-guard', '{"tool_input":{"content":"const u = \\"https://x.example/?api-key=1234\\""}}'],
+    ['key-guard', '{"tool_name":"Bash","tool_input":{"command":"echo hi","description":"read the mainnet notes"}}'],
+    ['key-guard', '{"tool_name":"mcp__tracker__create_issue","tool_input":{"title":"x","description":"deploy to mainnet"}}'],
+    ['test-tamper-guard', '{"tool_input":{"file_path":"/g/src/rules.security.test.ts"}}'],
+    ['guard-integrity', '{"tool_input":{"file_path":"/g/.claude/skills/x/SKILL.md"}}'],
+    ['paste-guard', `{"prompt":"${Array.from({ length: 64 }, (_, i) => i).join(' ')}"}`],
   ];
   const home = path.join(scratch, 'parity-home');
   mkdirSync(home, { recursive: true });
@@ -384,14 +389,16 @@ test('hooks/hooks.json runs every guard through run.sh on the right event', () =
   const m = (g) => new RegExp(cmds.find((x) => x.command.endsWith(` ${g}`)).matcher);
   assert.ok(m('mainnet-guard').test('mcp__terminal__run_in_terminal'));
   assert.ok(m('mainnet-guard').test('mcp__plugin_helius_helius__heliusWrite'));
-  assert.ok(m('key-guard').test('Read') && !m('key-guard').test('ReadMcpResourceTool'));
+  assert.ok(m('key-guard').test('Read') && m('key-guard').test('ReadMcpResourceTool') && !m('key-guard').test('ReadFile'));
   assert.ok(m('faucet-guard').test('WebFetch'));
   assert.ok(!m('mainnet-guard').test('TodoWrite'));
 });
 
-test('project-settings.json holds only deny rules and hooks', () => {
+test('project-settings.json holds only deny rules, hooks and the two hardening switches', () => {
   const doc = JSON.parse(readFileSync(path.join(GUARDS_DIR, 'project-settings.json'), 'utf8'));
-  assert.deepEqual(Object.keys(doc).filter((k) => k !== '$schema').sort(), ['hooks', 'permissions']);
+  assert.deepEqual(Object.keys(doc).filter((k) => k !== '$schema').sort(), ['disableAllHooks', 'disableSkillShellExecution', 'hooks', 'permissions']);
+  assert.equal(doc.disableAllHooks, false, 'a user-level disableAllHooks must not switch the game guards off');
+  assert.equal(doc.disableSkillShellExecution, true, 'skill ! shell commands skip PreToolUse hooks, so games turn them off');
   assert.deepEqual(Object.keys(doc.permissions), ['deny']);
   assert.ok(!JSON.stringify(doc).includes('"allow"') && !JSON.stringify(doc).includes('"ask"') && !JSON.stringify(doc).includes('defaultMode'));
   for (const rule of ['Read(~/.config/solana/**)', 'Read(.keys/**)', 'WebFetch(domain:faucet.solana.com)']) assert.ok(doc.permissions.deny.includes(rule), rule);

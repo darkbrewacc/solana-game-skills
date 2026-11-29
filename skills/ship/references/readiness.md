@@ -10,7 +10,7 @@ Read this when someone asks whether the game is ready for mainnet, or before you
 - It reports each item as ready or missing, and writes `.solana-game/last-check.json` with mode
   `readiness`.
 - In v0.1 there is no mainnet path at all, so the result is a to-do list for later, never a go-ahead.
-  Even when every item is ready, Claude doesn't deploy: in v0.2 the human runs a script in their own
+  Even when every item is ready, Claude doesn't deploy: v0.2 plans to have the human run a script in their own
   terminal (`custody.md`).
 
 ## The eight items (template `SPEC.md` §8)
@@ -18,7 +18,7 @@ Read this when someone asks whether the game is ready for mainnet, or before you
 | Item | In game terms | Why it matters | What to do in v0.1 |
 |---|---|---|---|
 | Own program id | The game's rulebook lives at its own address, not the template's | Nobody holds a key for the template's address, and players' clients trust whatever sits at the game's address, so the game needs one whose upgrade authority the human controls | `npm run share` made a devnet id. Mainnet gets a separate one that the human creates in their own terminal; only its public key enters the repo |
-| Verifiable build plan | Anyone can rebuild the program from the source and get the same fingerprint (hash) | Players and reviewers can check the program on chain is the code that was reviewed | Note the plan in `GAME.md`. The verifiable-build script is planned for v0.2; `solana-dev-skill` covers the tools |
+| Verifiable build plan | Anyone can rebuild the program from the source and get the same fingerprint (hash) | Players and reviewers can check the program on chain is the code that was reviewed | Note the plan in `GAME.md`. The verifiable-build script is planned for v0.2; no vendor skill covers it as of 2026-11-30, so read the verifier's own docs |
 | Upgrade authority plan | Who can replace the rulebook after launch | Whoever holds that key can change every rule, or take the program over | Write it down: a hardware wallet or the human's own wallet first, then a multisig (`custody.md`). Record it in `AUTHORITY.md` |
 | Audit | An independent review of the program | Bugs on mainnet can lock or lose real value | The v0.1 security check (`game-security` lite) is not an audit. The read-only auditor and `AUDIT.md` are planned for v0.2; programs that will hold value need a professional audit. Never write "audited" without a link to the audit |
 | RPC proxy | A keyed RPC lives on a server, never in the browser | A key in the bundle is public, and a leaked key can be abused or rotated out from under every server using it | Keep the public devnet RPC for now. The proxy function is planned for v0.2 (`game-client`, kernel reference) |

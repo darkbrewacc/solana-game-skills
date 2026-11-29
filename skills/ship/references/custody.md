@@ -78,6 +78,7 @@ fixed supply. Discuss it with the human and their reviewer; never suggest it as 
 
 ## Where to read more
 
-- `solana-dev-skill`: program deploys, upgrades and verifiable builds.
+- `solana-dev-skill`: program deploys and upgrades. No vendor skill covers verifiable builds as of
+  2026-11-30; read the verifier's own docs at the time.
 - The multisig's own documentation (for example Squads): creating a multisig and approving upgrades.
 - The hardware wallet maker's documentation: setup, and using it to sign on Solana.

@@ -81,7 +81,7 @@ Our skills defer to these for general APIs. They are never copied or declared as
 | magicblock-dev-skill | magicblock-labs/magicblock-dev-skill | 0.5.1 | Ephemeral Rollups, session keys, VRF, Magic Router |
 | metaplex skill | metaplex-foundation/skill | not versioned | Core, Bubblegum, Candy Machine, Umi |
 | solana-mobile-skills | solana-mobile/solana-mobile-skills | not versioned | Mobile Wallet Adapter, Seeker, Solana dApp Store |
-| godot-solana-sdk SKILL.md | Virus-Axel/godot-solana-sdk | 2.0.0-rc.1 | Godot 4 native builds (release candidate) |
+| godot-solana-sdk SKILL.md | Virus-Axel/godot-solana-sdk | 2.0.0-rc.1 | Godot 4 desktop, web and mobile exports (release candidate) |
 | helius plugin | helius-labs (Claude plugin marketplace) | not versioned | RPC, DAS, webhooks, priority fees; its MCP has write tools that move funds |
 
 ## Profiles
@@ -153,9 +153,10 @@ None yet.
 | Trap | How to spot it | Fix |
 |---|---|---|
 | `brew-solana` | solana is installed from Homebrew, or cargo-build-sbf is missing | Install the official Anza release for the pinned version; remove the Homebrew formula from PATH. |
-| `stable-rust-1-79` | the 'stable' installer gave a toolchain that cannot parse edition2024 (Rust older than 1.85) | Install the pinned Solana release; it bundles platform-tools with a current Rust. |
+| `stable-rust-1-79` | cargo-build-sbf's platform-tools Rust cannot parse edition2024 (older than 1.85); the 'stable' installer gave an old toolchain | Install the pinned Solana release; it bundles platform-tools with a current Rust. |
 | `sbf-sbpf-rename` | error mentions target 'sbf-solana-solana' or 'sbpf' not found | Use the pinned Anchor and Solana pair; platform-tools v1.57 renamed the target to sbpf. |
 | `anchor-toolchain-404` | anchor build tries to download a Solana installer and gets HTTP 404 | Remove solana_version from Anchor.toml [toolchain] and install the pinned Solana release yourself. |
+| `avm-auto-solana` | avm is installed and the pinned Solana CLI is not on PATH, so running anchor makes avm download and run an unpinned Solana installer | Put the pinned Solana release's bin folder on PATH before any anchor command, or point ANCHOR_BIN at ~/.avm/bin/anchor-<pinned>, and always set NO_DNA=1. The game's build script does both. |
 
 ## Facts that change
 

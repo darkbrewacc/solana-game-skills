@@ -27,8 +27,9 @@ function checkRoot(root) {
     return `The last check (${lc.mode}) failed and the game code hasn't changed since${failures.length ? `: ${failures.join(' / ')}` : '.'} Fix it and run \`npm run check -- --quick\` again, or tell the human plainly that the check is failing and why before you finish.`;
   }
   if (!codeCheck) {
-    // No code check yet: fine if the code is still exactly what the game started with.
-    if (game.lock && typeof game.lock.kernelHash === 'string' && game.lock.kernelHash === current) return null;
+    // No code check yet: fine if the code is still exactly what new-game created (lock.json
+    // startHash, architecture section 7a).
+    if (game.lock && typeof game.lock.startHash === 'string' && game.lock.startHash === current) return null;
     if (cleanInGit(root)) return null;
   }
   return 'The program, kernel or generated client code changed since the last passing check. Run `npm run check -- --quick` and tell the human the result before you finish (if it fails, say so plainly).';

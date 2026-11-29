@@ -46,7 +46,7 @@
         "faucet-guard: use the local chain (free fake SOL), `npm run fund:devnet` once, or the human opens the faucet in their own browser.",
         "test-tamper-guard, guard-integrity or done-guard: fix the game code, then run `npm run check -- --quick`; tests and guards stay as they are.",
         "commit-guard: unstage the secret file with `git restore --staged <file>` and keep it out of git. supply-chain-guard: use the alternative package it names.",
-        "If the message says the guard itself crashed (for example node was not found), run `/solana-games:doctor`: the guards need Node to run."
+        "If the message says the guard itself crashed (for example node was not found), run the doctor (`npm run doctor` in the game folder, or `/solana-games:doctor` in Claude Code): the guards need Node to run."
       ],
       "provenance": "captured",
       "source": "echo '{\"hook_event_name\":\"PreToolUse\",\"tool_name\":\"Read\",\"tool_input\":{\"file_path\":\"/tmp/fixture/my-game/.keys/local/game-master.json\"},\"cwd\":\"/tmp/fixture/my-game\"}' | node skills/solana-game/guards/key-guard.mjs, run from a scratch game folder with no .keys/ folder, so no file existed or was read (stderr, then stdout; exit code 2), 2026-11-29"
@@ -296,6 +296,25 @@
       "source": "https://github.com/anza-xyz/agave/blob/v4.2.2/programs/system/src/system_processor.rs#L164-L170"
     },
     {
+      "id": "declared-program-id-mismatch",
+      "match": [
+        "DeclaredProgramIdMismatch",
+        "declared program id does not match the actual program id",
+        "Error Number: 4100\\b"
+      ],
+      "sentence": "The rulebook (the program) was built for one address but loaded at another, so it refuses every move.",
+      "cause": "A program built with Anchor carries the address it expects (declare_id! in lib.rs, plus Anchor.toml and the generated client). If the binary on the chain was built for a different address than the one it was loaded at, Anchor rejects every instruction. This happens after a devnet share changed the address and an old build or an old chain is still in use.",
+      "fixId": "reload-program-at-declared-id",
+      "autoFix": false,
+      "steps": [
+        "Rebuild so the binary, the client and the address agree: `npm run build:program`.",
+        "Restart the local chain so it loads that build at the address it declares: `npm run chain -- --restart`.",
+        "Still failing? Check that `declare_id!` in programs/turn_duel/src/lib.rs and the address in Anchor.toml are the same, and tell the human which two addresses differ (they are public, so showing them is fine)."
+      ],
+      "provenance": "upstream-source",
+      "source": "https://github.com/otter-sec/anchor/blob/master/lang/src/error.rs"
+    },
+    {
       "id": "program-not-found",
       "match": [
         "Attempt to load a program that does not exist",
@@ -471,7 +490,7 @@
       "autoFix": false,
       "steps": [
         "Keep playing meanwhile: `npm run play -- --mode practice` works without any chain.",
-        "Ask first: install the Surfpool version pinned in stack.json from its official release (`/solana-games:doctor` prints the exact command and source).",
+        "Ask first: install the Surfpool version pinned in stack.json from its official release (the doctor (`npm run doctor` in the game folder, or `/solana-games:doctor` in Claude Code) prints the exact command and source).",
         "If `solana-test-validator` from the pinned Solana release is installed, `npm run chain` falls back to it by itself.",
         "Just installed it? Open a new terminal, or run doctor so it records where Surfpool lives."
       ],
@@ -519,7 +538,7 @@
       "autoFix": false,
       "steps": [
         "If Anchor.toml has a `solana_version` line under `[toolchain]`, delete that line (safe and reversible) so Anchor stops installing Solana on its own.",
-        "Ask first: install the Solana release pinned in stack.json with Anza's official installer, never Homebrew; `/solana-games:doctor full` prints the exact command and source.",
+        "Ask first: install the Solana release pinned in stack.json with Anza's official installer, never Homebrew; the doctor (`npm run doctor -- --full` in the game folder, or `/solana-games:doctor full` in Claude Code) prints the exact command and source.",
         "Put that release's bin folder on PATH for the build (doctor shows the line); adding it to a shell profile changes your settings, so ask first. A shell started without it makes avm try to install Solana again.",
         "Then build again: `npm run build:program`."
       ],
@@ -545,7 +564,7 @@
         "Compare `anchor --version` with `toolchain.anchor.pinned` in stack.json (doctor does this for you).",
         "Ask first: if the pinned version is already installed (doctor checks ~/.avm/bin/), either switch to it with `avm use` and that version, or point only the game at it with ANCHOR_BIN; doctor prints both commands.",
         "Ask first: otherwise install the pinned version with avm, the Anchor version manager (it can take a while).",
-        "Run `/solana-games:doctor full` afterwards. Agents and scripts run the Anchor CLI with `NO_DNA=1`."
+        "Run the doctor (`npm run doctor -- --full` in the game folder, or `/solana-games:doctor full` in Claude Code) afterwards. Agents and scripts run the Anchor CLI with `NO_DNA=1`."
       ],
       "provenance": "captured",
       "source": "In a scratch folder whose Anchor.toml sets [toolchain] anchor_version = \"1.2.2\": env -i HOME=<empty scratch folder> PATH=/usr/bin:/bin NO_DNA=1 ~/.avm/bin/anchor-0.31.1 run hello (no avm on PATH, so nothing was installed or built), then the same binary with --version, 2026-11-29"
@@ -566,7 +585,7 @@
       "fixId": "install-anza-solana",
       "autoFix": false,
       "steps": [
-        "Ask first: install the Solana release pinned in stack.json with Anza's official installer; `/solana-games:doctor full` prints the exact command and source.",
+        "Ask first: install the Solana release pinned in stack.json with Anza's official installer; the doctor (`npm run doctor -- --full` in the game folder, or `/solana-games:doctor full` in Claude Code) prints the exact command and source.",
         "Ask first: remove the Homebrew copy (`brew uninstall solana`) or take it off PATH so the official one wins.",
         "Open a new terminal, check that `cargo-build-sbf --version` works, then run `npm run build:program`.",
         "Do not patch it by installing cargo-build-sbf from crates.io; use the matching official release."
@@ -587,7 +606,7 @@
       "fixId": "install-pinned-solana",
       "autoFix": false,
       "steps": [
-        "Ask first: install the Solana release pinned in stack.json (its platform-tools bring a newer Rust); `/solana-games:doctor full` prints the command and source.",
+        "Ask first: install the Solana release pinned in stack.json (its platform-tools bring a newer Rust); the doctor (`npm run doctor -- --full` in the game folder, or `/solana-games:doctor full` in Claude Code) prints the command and source.",
         "Do not add `cargo-features = [\"edition2024\"]` to Cargo.toml as the message suggests: it needs nightly Rust and hides the real problem.",
         "Avoid the floating 'stable' Solana installer; use the exact pinned version.",
         "Then build again: `npm run build:program`."
@@ -610,7 +629,7 @@
       "autoFix": false,
       "steps": [
         "Use the Anchor and Solana versions pinned together in stack.json, and do not pass a different `--tools-version` by hand.",
-        "Ask first: install the pinned Solana release if `solana --version` differs; `/solana-games:doctor full` checks the target name too.",
+        "Ask first: install the pinned Solana release if `solana --version` differs; the doctor (`npm run doctor -- --full` in the game folder, or `/solana-games:doctor full` in Claude Code) checks the target name too.",
         "Ignore the compiler's hint to run `rustup target add` or `x build library`: platform-tools are not managed by rustup.",
         "Then build again: `npm run build:program`."
       ],
@@ -633,7 +652,7 @@
         "Keep playing in practice mode while this installs; it doesn't need git.",
         "Ask first: run `xcode-select --install`, and the human clicks Install in the dialog (it downloads from Apple and can take a while).",
         "If the tools are installed but broke after a macOS update, the human runs the same command again; Claude never changes the developer folder with sudo.",
-        "When it finishes, run `/solana-games:doctor`, then the step that failed."
+        "When it finishes, run the doctor (`npm run doctor` in the game folder, or `/solana-games:doctor` in Claude Code), then the step that failed."
       ],
       "provenance": "captured",
       "source": "env -i DEVELOPER_DIR=<an empty scratch folder> PATH=/usr/bin:/bin /usr/bin/git --version on macOS (xcrun gives the same error when the Command Line Tools folder is missing or broken), 2026-11-29"
@@ -656,7 +675,7 @@
       "steps": [
         "Keep playing in practice mode meanwhile; only checkpoints need git.",
         "Ask first: on a Mac, `xcode-select --install` (the human clicks Install); on Linux, the package manager (for example `sudo apt install git`, typed by the human); on Windows, the installer from git-scm.com.",
-        "Then run `/solana-games:doctor` and make the first checkpoint: `npm run checkpoint -- save`."
+        "Then run the doctor (`npm run doctor` in the game folder, or `/solana-games:doctor` in Claude Code) and make the first checkpoint: `npm run checkpoint -- save`."
       ],
       "provenance": "captured",
       "source": "env -i PATH=/nonexistent /bin/zsh -c 'git init'; env -i PATH=/nonexistent /bin/bash -c 'git init', 2026-11-29"
@@ -677,7 +696,7 @@
       "autoFix": false,
       "steps": [
         "Keep going in practice mode, or on the local chain with the prebuilt rulebook: `npm run play`.",
-        "Ask first: run `/solana-games:doctor full` and show its exact install commands for the pinned Rust, Solana and Anchor versions, with sizes and sources, as one list; install only after a clear yes.",
+        "Ask first: run the doctor (`npm run doctor -- --full` in the game folder, or `/solana-games:doctor full` in Claude Code) and show its exact install commands for the pinned Rust, Solana and Anchor versions, with their sources, as one list; install only after a clear yes.",
         "Installers that edit shell profiles run with their no-modify-path option, and the profile change is shown in that same question.",
         "Open a new terminal (or let doctor record where the tools live), then run the step that failed."
       ],
@@ -700,7 +719,7 @@
       "autoFix": false,
       "steps": [
         "Check what you have with `node --version`, and compare it with `toolchain.node.min` in stack.json.",
-        "Ask first: install a current Node LTS from nodejs.org, or with a version manager in your home folder (no admin password needed); `/solana-games:doctor` prints the exact command and source.",
+        "Ask first: install a current Node LTS from nodejs.org, or with a version manager in your home folder (no admin password needed); the doctor (`npm run doctor` in the game folder, or `/solana-games:doctor` in Claude Code) links the download page.",
         "Open a new terminal, then run `npm ci` in the game folder and the step that failed.",
         "Never work around it with --engine-strict=false or by editing the engines field."
       ],

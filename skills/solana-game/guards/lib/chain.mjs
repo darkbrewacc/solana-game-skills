@@ -219,7 +219,19 @@ export function classifyChainCommand(rec, ctx) {
 
 // ---- program code ------------------------------------------------------------
 
-const SEND_RE = /\b(?:sendTransaction\w*|sendRawTransaction\w*|sendAndConfirm\w*|signAndSend\w*|sendBundle\w*|send_transaction\w*|send_and_confirm\w*|send_raw_transaction\w*)\b|\.rpc\s*\(/;
+const SEND_RE = /\b(?:sendTransaction\w*|sendRawTransaction\w*|sendAndConfirm\w*|signAndSend\w*|sendBundle\w*|sendAll\w*|sendEncodedTransaction\w*|rpcAndKeys|send_transaction\w*|send_and_confirm\w*|send_raw_transaction\w*|send_legacy_transaction\w*)\b|\.rpc\s*\(|\.rpc\.\w+\s*\(/;
+
+// Comments never send anything: drop them before looking (JS/TS/Rust line and block comments,
+// and whole-line # comments for Python and shell).
+export function stripComments(code) {
+  return String(code || '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:'"`\\\w])\/\/.*$/gm, '$1')
+    .replace(/^\s*#(?!!).*$/gm, '');
+}
+
+// A line that only compares, refuses or prints an address names it without connecting to it.
+const REFUSAL_LINE = /[!=]==|\.includes\(|\.startsWith\(|\.endsWith\(|\.test\(|\bthrow\b|Error\(|console\.\w+\(|\bprint\(|\bnot in\b|\bin \[/;
 const URL_RE = /\b(?:https?|wss?):\/\/[^\s'"`<>)\]},;]+/gi;
 const CLUSTER_API_RE = /clusterApiUrl\s*\(\s*['"`]([^'"`]+)['"`]/g;
 const MONIKER_LITERAL_RE = /['"`](mainnet-beta|mainnet|devnet|testnet|localnet|localhost)['"`]/g;
@@ -229,10 +241,17 @@ export const CLUSTER_ENV_RE = /^(ANCHOR_PROVIDER_URL|SOLANA_RPC_URL|SOLANA_URL|S
 // What a piece of program code reveals: does it send transactions, and which
 // clusters do its URL literals (and, for inline code, cluster names) point at?
 export function codeChainEvidence(code, { inline = false, gameRoot = null } = {}) {
-  const text = String(code || '');
+  const text = inline ? String(code || '') : stripComments(code);
   const sends = SEND_RE.test(text);
   const clusters = [];
-  for (const m of text.matchAll(URL_RE)) clusters.push(classifyCluster(m[0], gameRoot));
+  if (inline) for (const m of text.matchAll(URL_RE)) clusters.push(classifyCluster(m[0], gameRoot));
+  else {
+    // In a script file, an address on a refusal line (a check that blocks mainnet) is not a target.
+    for (const line of text.split('\n')) {
+      if (REFUSAL_LINE.test(line)) continue;
+      for (const m of line.matchAll(URL_RE)) clusters.push(classifyCluster(m[0], gameRoot));
+    }
+  }
   for (const m of text.matchAll(CLUSTER_API_RE)) clusters.push(classifyCluster(m[1], gameRoot));
   if (inline) for (const m of text.matchAll(MONIKER_LITERAL_RE)) clusters.push(classifyCluster(m[1], gameRoot));
   return { sends, clusters: clusters.filter((c) => c !== null) };

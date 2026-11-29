@@ -44,6 +44,8 @@ Check in this order, and never install anything just to find out:
 - **Ask it:** what an Anchor constraint or error means; kit calls inside the game's `src/kernel/`;
   Codama settings; LiteSVM test syntax; Surfpool flags; the general program security checklist.
 - **Watch out:** it can describe newer releases (such as Anchor release candidates) than the game pins.
+  It also tells agents to build v1 transactions by default; these games send version 0 (stack.json
+  `transactions.send`) until tested wallets sign v1. Keep version 0.
   The pins win. As of 2026-11-30 it tells agents to build version 1 transactions by default; these
   games send version 0 (`stack.json` `transactions.send`) until the wallets we test sign version 1.
   Keep version 0.

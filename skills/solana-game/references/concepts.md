@@ -25,7 +25,7 @@ phrase, is a master password. Never type it into a game or a chat; I will never 
 ### 3. Transaction
 **Serve when** the first move is saved on the local chain.
 **Say:** "A transaction is a saved move. The wallet signs it, the chain checks it against the rules and
-keeps it. Each one costs a tiny fee, paid here in fake SOL."
+keeps it. Each one costs a tiny fee, paid here in fake SOL (SOL is Solana's money; here it's fake)."
 **Then call it** a transaction.
 
 ### 4. Program

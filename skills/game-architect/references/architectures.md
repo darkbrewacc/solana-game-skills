@@ -113,7 +113,7 @@ Ask these in order and stop at the first one that settles it.
 | Strategy and territory | A, with B or C for battles | slow decisions suit the chain; one account per region avoids queues | scope down to a two-player territory duel on `turn-duel`, or chain-off first |
 | Simultaneous secret choices (rock-paper-scissors, sealed bids, auto-battler lineups) | A with commit-reveal | hash now, reveal later; not revealing counts as a loss | `turn-duel`, with `game-programs` adapting its commit-reveal |
 | Hidden-hand card battler, bluffing, hidden roles, fog of war | C with a server dealer | public state leaks hands; private rollups in secure hardware and zero-knowledge proofs are out of scope here | an open-information variant, or the hidden version chain-off against a bot |
-| Trivia and prediction | A with commit-reveal | answers locked by hash, revealed together | chain-off first; commit-reveal answers later; points only, since paid pools are gambling |
+| Trivia and prediction | A with commit-reveal | answers locked by hash, revealed together | chain-off first; commit-reveal answers later; points only, since paid pools can count as gambling in many places |
 | Daily puzzle | C plus A | shared seed, solved on the device, salted answer committed, revealed next day | chain-off first |
 | Single-player roguelike or deckbuilder | C | no other player to agree with; the chain keeps seeds and verified scores | chain-off first |
 | Action (platformer, runner, shooter, racer, rhythm, physics) | C | frame-by-frame play belongs on the device | chain-off first |

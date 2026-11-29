@@ -9,7 +9,7 @@
 import path from 'node:path';
 import { runGuard } from './lib/io.mjs';
 import { fileTargets, analyzeCommands, stringLeaves, isMcp, unknownSensitiveReason } from './lib/context.mjs';
-import { findKeyedRpcUrls, findPublicEnvKeyedUrls, isPublicEnvName } from './lib/rpc.mjs';
+import { findKeyedRpcUrls, findPublicEnvKeyedUrls, findPublicEnvSecrets, findClientKeySplits, isPublicEnvName } from './lib/rpc.mjs';
 import { findGameRoot, toPosix, readTextFile } from './lib/fsutil.mjs';
 import { effectsOf } from './lib/effects.mjs';
 
@@ -43,9 +43,13 @@ function checkText(p, text) {
   if (!text) return null;
   const pub = findPublicEnvKeyedUrls(text);
   if (pub.length) return `That puts an RPC URL with its API key (${pub[0].host}) into the public variable ${pub[0].name}, which ships to every player's browser. ${FIX}`;
+  const bare = findPublicEnvSecrets(text);
+  if (bare.length) return `That puts what looks like an API key into the public variable ${bare[0].name}, which ships to every player's browser. ${FIX}`;
   if (p && isClientFile(p)) {
     const keyed = findKeyedRpcUrls(text);
     if (keyed.length) return `That puts an RPC URL with its API key (${keyed[0].host}) into client code (${path.basename(p)}), where every player can read it. ${FIX}`;
+    const split = findClientKeySplits(text);
+    if (split.length) return `That puts an API key into client code (${path.basename(p)}: ${split[0].why}, ${split[0].name}), where every player can read it. ${FIX}`;
   }
   return null;
 }
@@ -81,6 +85,13 @@ runGuard('rpc-key-guard', (ctx) => {
         const v = checkText(e.path, e.content);
         if (v) return ctx.deny(v);
       }
+      if (/^(sed|gsed|perl|awk|gawk)$/.test(rec.name) && rec.argv.some((x) => /^-[a-zA-Z]*i/.test(x) || x === 'inplace')) {
+        // in-place edits: their new text isn't known, so look at the command itself
+        const targets = effectsOf(rec, home).filter((e) => e.kind === 'write').map((e) => e.path);
+        const inClient = targets.some((t) => isClientFile(t)) || rec.argv.slice(1).some((x) => !x.startsWith('-') && isClientFile(path.resolve(rec.cwd || cwd, x)));
+        if (inClient && (findKeyedRpcUrls(a.command).length || findClientKeySplits(a.command).length)) return ctx.deny(`That edits client code to hold an RPC URL with its API key, where every player can read it. ${FIX}`);
+        if (findPublicEnvSecrets(a.command.replace(/\\n/g, '\n')).length) return ctx.deny(`That puts what looks like an API key into a public variable, which ships to every player's browser. ${FIX}`);
+      }
       if (rec.name === 'cp' || rec.name === 'mv') {
         // copying a file that already holds a keyed URL into client folders
         const effs = effectsOf(rec, home);
@@ -100,6 +111,8 @@ runGuard('rpc-key-guard', (ctx) => {
     for (const leaf of stringLeaves(toolInput)) {
       const pub = findPublicEnvKeyedUrls(leaf.value);
       if (pub.length) return ctx.deny(`That puts an RPC URL with its API key (${pub[0].host}) into the public variable ${pub[0].name}. ${FIX}`);
+      const bare = findPublicEnvSecrets(leaf.value);
+      if (bare.length) return ctx.deny(`That puts what looks like an API key into the public variable ${bare[0].name}. ${FIX}`);
     }
   }
   return 0;

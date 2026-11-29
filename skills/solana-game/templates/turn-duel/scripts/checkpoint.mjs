@@ -72,7 +72,7 @@ function main() {
   if (command === 'list') {
     let log = '';
     try {
-      log = git(['log', '--format=%h|%ad|%s', '--date=short', '--grep=^checkpoint: \\|^first playable', '-n', '50']);
+      log = git(['log', '--format=%h|%ad|%s', '--date=short', '--grep=^checkpoint: \\|^first playable\\|^new game from the starter', '-n', '50']);
     } catch {
       log = '';
     }
